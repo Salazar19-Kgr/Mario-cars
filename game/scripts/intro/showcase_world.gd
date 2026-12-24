@@ -1,9 +1,11 @@
 extends Node3D
-## Escenario 3D cinematográfico original: circuito neón y tres karts KRYTON.
+## Escenario 3D original: valle entre montañas y tres pilotos KRYTON.
+## Personajes KayKit y árboles Kenney, ambos CC0.
 ## Las posiciones dependen solo de `t`, así que la escena es repetible.
 
 const WIDTH := 9.0
-const KART_COLORS := [Color(0.1, 0.85, 1.0), Color(0.65, 0.3, 1.0), Color(1.0, 0.55, 0.1)]
+const KART_COLORS := [Color(0.9, 0.16, 0.12), Color(0.12, 0.45, 0.95), Color(0.15, 0.7, 0.25)]
+const DRIVERS := ["Knight", "Mage", "Rogue"]
 
 var t := 0.0
 var karts: Array[Node3D] = []
@@ -16,7 +18,7 @@ func _ready() -> void:
 	_track()
 	_scenery()
 	for i in 3:
-		var kart := _kart(KART_COLORS[i])
+		var kart := _kart(KART_COLORS[i], DRIVERS[i])
 		add_child(kart)
 		karts.append(kart)
 	camera = Camera3D.new()
@@ -58,24 +60,31 @@ func _box(parent: Node3D, size: Vector3, material: Material, pos: Vector3, rot :
 	return _mesh(parent, mesh, material, pos, rot)
 
 func _environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.16, 0.48, 0.92)
+	sky_mat.sky_horizon_color = Color(0.72, 0.88, 1.0)
+	sky_mat.ground_horizon_color = Color(0.72, 0.88, 1.0)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.02, 0.015, 0.07)
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.35, 0.4, 0.75)
-	env.ambient_light_energy = 0.7
-	env.glow_enabled = true
-	env.glow_intensity = 0.8
-	env.glow_bloom = 0.1
+	env.ambient_light_color = Color(0.75, 0.83, 1.0)
+	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.12, 0.05, 0.25)
-	env.fog_density = 0.006
+	env.fog_light_color = Color(0.72, 0.86, 1.0)
+	env.fog_density = 0.0022
+	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.8, 0.6, 0.0)
-	sun.light_color = Color(0.8, 0.85, 1.0)
+	sun.rotation = Vector3(-0.85, 0.7, 0.0)
+	sun.light_color = Color(1.0, 0.95, 0.84)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 func _ribbon(inner: float, outer: float, height: float, material: Material) -> void:
@@ -95,103 +104,176 @@ func _ribbon(inner: float, outer: float, height: float, material: Material) -> v
 
 func _track() -> void:
 	var half := WIDTH * 0.5
-	_ribbon(-half, half, 0.0, _material(Color(0.06, 0.07, 0.13), 0.0, 0.5))
-	_ribbon(-half - 0.45, -half, 0.04, _material(KART_COLORS[0], 2.2))
-	_ribbon(half, half + 0.45, 0.04, _material(KART_COLORS[1], 2.2))
-	var dash := _material(Color(0.8, 0.9, 1.0), 0.8)
-	for i in 110:
-		var f := frame(TAU * i / 110)
-		_box(self, Vector3(0.18, 0.02, 1.3), dash, f * Vector3(0, 0.04, 0)).basis = f.basis
-	for i in 8:
-		var f := frame(TAU * i / 8 + 0.25)
+	_ribbon(-half, half, 0.0, _material(Color(0.24, 0.25, 0.28), 0.0, 0.0))
+	var red := _material(Color(0.9, 0.12, 0.1))
+	var white := _material(Color(0.96, 0.96, 0.96))
+	for i in 220:
+		var f := frame(TAU * i / 220)
+		for side in [-1.0, 1.0]:
+			_box(self, Vector3(0.7, 0.16, 1.45), red if i % 2 == 0 else white, f * Vector3(side * (half + 0.3), 0.05, 0)).basis = f.basis
+		if i % 3 == 0:
+			_box(self, Vector3(0.2, 0.02, 1.6), white, f * Vector3(0, 0.03, 0)).basis = f.basis
+	for i in 4:
+		var f := frame(TAU * i / 4 + 0.25)
 		var arch := Node3D.new()
 		arch.transform = f
 		add_child(arch)
-		var mat := _material(KART_COLORS[i % 3], 2.5)
 		for side in [-1.0, 1.0]:
-			_box(arch, Vector3(0.4, 6.0, 0.4), mat, Vector3(side * (half + 1.0), 3.0, 0))
-		_box(arch, Vector3(WIDTH + 2.4, 0.4, 0.4), mat, Vector3(0, 6.0, 0))
+			var post := CylinderMesh.new()
+			post.top_radius = 0.35
+			post.bottom_radius = 0.45
+			post.height = 6.0
+			_mesh(arch, post, white, Vector3(side * (half + 1.3), 3.0, 0))
+		_box(arch, Vector3(WIDTH + 3.4, 1.4, 0.3), _material(KART_COLORS[i % 3]), Vector3(0, 6.2, 0))
+		for face in [-1.0, 1.0]:
+			var sign_text := Label3D.new()
+			sign_text.text = "KRYTON"
+			sign_text.font_size = 160
+			sign_text.pixel_size = 0.006
+			sign_text.position = Vector3(0, 6.2, face * 0.17)
+			sign_text.rotation.y = 0.0 if face > 0 else PI
+			arch.add_child(sign_text)
+
+## Altura del terreno: llano junto a la pista y cordillera alrededor.
+func _height(x: float, z: float, noise: FastNoiseLite) -> float:
+	var ring := clampf((Vector2(x / 1.4, z).length() - 58.0) / 55.0, 0.0, 1.0)
+	var n := 0.5 + noise.get_noise_2d(x, z)
+	return ring * ring * maxf(n, 0.08) * 62.0 - 0.15
+
+func _mountains() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.022
+	noise.fractal_octaves = 4
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cell := 5.0
+	for ix in range(-44, 44):
+		for iz in range(-44, 44):
+			var quad: Array[Vector3] = []
+			for o in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var x: float = (ix + o.x) * cell
+				var z: float = (iz + o.y) * cell
+				quad.append(Vector3(x, _height(x, z, noise), z))
+			for tri in [[0, 1, 2], [0, 2, 3]]:
+				var a := quad[tri[0]]
+				var b := quad[tri[1]]
+				var c := quad[tri[2]]
+				var high := (a.y + b.y + c.y) / 3.0
+				var color := Color(0.33, 0.66, 0.22)
+				if high > 27.0:
+					color = Color(0.95, 0.97, 1.0)
+				elif high > 13.0:
+					color = Color(0.52, 0.4, 0.3)
+				elif high > 4.0:
+					color = Color(0.22, 0.5, 0.2)
+				st.set_normal((c - a).cross(b - a).normalized())
+				for v in [a, b, c]:
+					st.set_color(color)
+					st.add_vertex(v)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	_mesh(self, st.commit(), mat, Vector3.ZERO)
 
 func _scenery() -> void:
-	var ground := PlaneMesh.new()
-	ground.size = Vector2(400, 400)
-	_mesh(self, ground, _material(Color(0.015, 0.015, 0.04)), Vector3(0, -0.12, 0))
-	var grid := _material(Color(0.16, 0.1, 0.55), 1.2)
-	for i in range(-20, 21):
-		_box(self, Vector3(400, 0.02, 0.08), grid, Vector3(0, -0.09, i * 9.0))
-		_box(self, Vector3(0.08, 0.02, 400), grid, Vector3(i * 9.0, -0.09, 0))
-	var dark := _material(Color(0.04, 0.04, 0.1), 0.0, 0.6)
-	var lights: Array[StandardMaterial3D] = []
-	for c in KART_COLORS:
-		lights.append(_material(c, 1.6))
-	for i in 150:
-		var u := rng.randf() * TAU
-		var side := 1.0 if rng.randf() > 0.3 else -1.0
-		var p := frame(u) * Vector3(side * rng.randf_range(13.0, 46.0), 0, 0)
+	_mountains()
+	var forest: PackedScene = load("res://assets/kenney/decoration-forest.glb")
+	var tents: PackedScene = load("res://assets/kenney/decoration-tents.glb")
+	var placed: Array[Vector3] = []
+	for i in 400:
+		var p := Vector3(rng.randf_range(-78, 78), -0.1, rng.randf_range(-55, 55))
 		var clear := true
-		for s in 90:
-			clear = clear and p.distance_to(point(TAU * s / 90)) > 12.0
+		for s in 120:
+			clear = clear and p.distance_to(point(TAU * s / 120)) > 11.5
+		for other in placed:
+			clear = clear and p.distance_to(other) > 9.0
 		if not clear:
 			continue
-		var h := rng.randf_range(4.0, 26.0)
-		var w := rng.randf_range(2.5, 6.0)
-		_box(self, Vector3(w, h, w), dark, p + Vector3(0, h * 0.5, 0))
-		for level in rng.randi_range(1, 4):
-			_box(self, Vector3(w + 0.1, 0.18, w + 0.1), lights[i % 3], p + Vector3(0, h * (level + 0.4) / 5.0, 0))
-	var star := _material(Color(0.8, 0.85, 1.0), 2.0)
-	star.disable_fog = true
-	for i in 260:
-		var a := rng.randf() * TAU
-		_box(self, Vector3.ONE * rng.randf_range(0.2, 0.55), star, Vector3(cos(a) * 170.0, rng.randf_range(12.0, 110.0), sin(a) * 170.0))
+		placed.append(p)
+		var prop: Node3D = (tents if placed.size() % 9 == 0 else forest).instantiate()
+		prop.position = p
+		prop.scale = Vector3.ONE * rng.randf_range(0.7, 0.95)
+		prop.rotation.y = rng.randi_range(0, 3) * PI / 2
+		add_child(prop)
+	var cloud := _material(Color(1, 1, 1), 0.35)
+	cloud.disable_fog = true
+	var puff := SphereMesh.new()
+	for i in 16:
+		var a := TAU * i / 16.0
+		var centre := Vector3(cos(a) * 190.0, rng.randf_range(48, 80), sin(a) * 190.0)
+		for j in 5:
+			var part := _mesh(self, puff, cloud, centre + Vector3((j - 2) * 7.0, rng.randf_range(-2, 2), rng.randf_range(-3, 3)))
+			part.scale = Vector3.ONE * (14.0 - absf(j - 2) * 3.0)
 
-func _kart(color: Color) -> Node3D:
+func _capsule(parent: Node3D, radius: float, length: float, material: Material, pos: Vector3, rot: Vector3) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = length
+	_mesh(parent, mesh, material, pos, rot)
+
+func _kart(color: Color, driver_name: String) -> Node3D:
 	var kart := Node3D.new()
-	var paint := _material(color, 0.35, 0.7)
-	var black := _material(Color(0.02, 0.02, 0.03))
-	var light := _material(color, 3.0)
-	_box(kart, Vector3(1.7, 0.35, 2.7), paint, Vector3(0, 0.55, 0))
-	_box(kart, Vector3(1.0, 0.25, 0.9), paint, Vector3(0, 0.62, -1.6), Vector3(0.18, 0, 0))
-	_box(kart, Vector3(2.3, 0.12, 0.5), light, Vector3(0, 1.45, 1.35))
-	for x in [-0.8, 0.8]:
-		_box(kart, Vector3(0.12, 0.8, 0.2), black, Vector3(x, 1.05, 1.3))
-		_box(kart, Vector3(0.35, 0.3, 1.4), black, Vector3(x * 1.2, 0.55, 0.1))
-		_box(kart, Vector3(0.25, 0.14, 0.08), light, Vector3(x * 0.6, 0.62, -2.06))
-	for x in [-1.15, 1.15]:
-		for z in [-1.05, 1.05]:
-			var tire := CylinderMesh.new()
-			tire.top_radius = 0.52 if z > 0 else 0.44
-			tire.bottom_radius = tire.top_radius
-			tire.height = 0.5
-			_mesh(kart, tire, black, Vector3(x, tire.top_radius, z), Vector3(0, 0, PI / 2))
-			var rim := TorusMesh.new()
-			rim.inner_radius = 0.2
-			rim.outer_radius = 0.3
-			_mesh(kart, rim, light, Vector3(x * 1.23, tire.top_radius, z), Vector3(0, 0, PI / 2))
-	var body := CapsuleMesh.new()
-	body.radius = 0.38
-	body.height = 1.1
-	_mesh(kart, body, black, Vector3(0, 1.15, 0.35))
-	var head := SphereMesh.new()
-	head.radius = 0.43
-	head.height = 0.86
-	_mesh(kart, head, paint, Vector3(0, 1.95, 0.3))
-	_box(kart, Vector3(0.6, 0.18, 0.12), light, Vector3(0, 1.98, -0.1))
-	var fire := CPUParticles3D.new()
-	fire.amount = 46
-	fire.lifetime = 0.45
-	fire.local_coords = false
-	fire.direction = Vector3(0, 0.1, 1)
-	fire.spread = 14.0
-	fire.initial_velocity_min = 5.0
-	fire.initial_velocity_max = 9.0
-	fire.gravity = Vector3.ZERO
-	fire.scale_amount_min = 0.4
-	var spark := BoxMesh.new()
-	spark.size = Vector3.ONE * 0.2
-	spark.material = light
-	fire.mesh = spark
-	fire.position = Vector3(0, 0.55, 1.6)
-	kart.add_child(fire)
+	var paint := _material(color, 0.0, 0.35)
+	var black := _material(Color(0.07, 0.07, 0.08))
+	var chrome := _material(Color(0.82, 0.85, 0.9), 0.0, 0.8)
+	var along := Vector3(PI / 2, 0, 0)
+	var across := Vector3(0, 0, PI / 2)
+	_box(kart, Vector3(1.35, 0.22, 2.5), paint, Vector3(0, 0.45, 0))
+	for x in [-0.82, 0.82]:
+		_capsule(kart, 0.26, 2.0, paint, Vector3(x, 0.52, 0.05), along)
+		_capsule(kart, 0.1, 0.9, chrome, Vector3(x * 0.55, 0.75, 1.5), along)
+	_capsule(kart, 0.34, 1.7, paint, Vector3(0, 0.55, -1.35), across)
+	_capsule(kart, 0.24, 1.0, paint, Vector3(0, 0.74, -0.95), along)
+	_box(kart, Vector3(0.9, 0.85, 0.22), black, Vector3(0, 0.95, 0.8), Vector3(-0.15, 0, 0))
+	var wheel_ring := TorusMesh.new()
+	wheel_ring.inner_radius = 0.2
+	wheel_ring.outer_radius = 0.29
+	_mesh(kart, wheel_ring, black, Vector3(0, 1.08, -0.62), Vector3(0.95, 0, 0))
+	for x in [-1.18, 1.18]:
+		for z in [-1.05, 1.0]:
+			var radius := 0.52 if z > 0 else 0.42
+			var tire := TorusMesh.new()
+			tire.inner_radius = radius * 0.35
+			tire.outer_radius = radius
+			_mesh(kart, tire, black, Vector3(x, radius, z), across).scale = Vector3(1, 1.6, 1)
+			var hub := CylinderMesh.new()
+			hub.top_radius = radius * 0.45
+			hub.bottom_radius = radius * 0.45
+			hub.height = 0.46
+			_mesh(kart, hub, chrome, Vector3(x, radius, z), across)
+	var driver: Node3D = load("res://assets/kaykit/%s.glb" % driver_name).instantiate()
+	driver.position = Vector3(0, 0.34, 0.35)
+	driver.rotation.y = PI
+	driver.scale = Vector3.ONE * 0.95
+	kart.add_child(driver)
+	# Los pilotos corren sin armas ni escudos.
+	for mesh in driver.find_children("*", "MeshInstance3D", true, false):
+		for word in ["Sword", "Shield", "Crossbow", "Wand", "Staff", "Spellbook", "Knife", "Throwable", "Mug", "Axe"]:
+			if word in str(mesh.name):
+				(mesh as MeshInstance3D).visible = false
+	var anim: AnimationPlayer = driver.find_child("AnimationPlayer", true, false)
+	anim.play("Sit_Chair_Idle")
+	var dust := CPUParticles3D.new()
+	dust.amount = 30
+	dust.lifetime = 0.55
+	dust.local_coords = false
+	dust.direction = Vector3(0, 0.4, 1)
+	dust.spread = 25.0
+	dust.initial_velocity_min = 2.0
+	dust.initial_velocity_max = 4.0
+	dust.gravity = Vector3(0, 1.0, 0)
+	dust.scale_amount_min = 0.4
+	var puff := SphereMesh.new()
+	puff.radius = 0.2
+	puff.height = 0.4
+	puff.radial_segments = 8
+	puff.rings = 4
+	puff.material = _material(Color(0.93, 0.9, 0.85), 0.2)
+	dust.mesh = puff
+	dust.position = Vector3(0, 0.3, 1.9)
+	kart.add_child(dust)
 	return kart
 
 func update_world(time: float) -> void:
@@ -207,8 +289,8 @@ func update_world(time: float) -> void:
 	if t < 4.8:  # Vuelo sobre el circuito.
 		eye = lead * Vector3(14.0 - t * 2.0, 17.0 - t * 2.4, 24.0 - t * 2.6)
 	elif t < 7.8:  # Persecución lateral a ras de pista.
-		eye = lead * Vector3(-6.5, 1.3, 4.0 - (t - 4.8) * 2.4)
+		eye = lead * Vector3(-6.8, 2.0, 2.0 - (t - 4.8) * 2.0)
 	else:  # Plano frontal: los karts vienen hacia la cámara.
-		eye = lead * Vector3(2.2 * sin((t - 7.8) * 0.6), 2.3, -9.0 - (t - 7.8) * 0.15)
+		eye = lead * Vector3(2.2 * sin((t - 7.8) * 0.6), 2.6, -8.6 - (t - 7.8) * 0.12)
 		target += Vector3(0, 0.3, 0)
 	camera.look_at_from_position(eye, target, Vector3.UP)
