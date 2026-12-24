@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>KRYTON KART RACING</title>
+<meta name="claude:search" content="Portal de KRYTON KART RACING, un juego de karts neón en desarrollo. Tiene cinemática, circuitos que cambian el ambiente al tocarlos, pilotos, historia y descargas. Estilo gaming con efectos de cristal líquido.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-env="neon">
+<canvas id="env" aria-hidden="true"></canvas>
+<header class="bar glass">
+  <a class="brand" href="#inicio"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-56 48-28V28L0 56-48 28V-28Z" fill="none" stroke="#22e6ff" stroke-width="7"/><path d="M-24-30h13v60h-13zM-6-3 16-30h15L4 2Z" fill="#eef6ff"/><path d="M-6 3 4-2 31 30H16Z" fill="#a855ff"/></svg>KRYTON PLATFORM</a>
+  <nav><a href="#circuitos">Circuitos</a><a href="#pilotos">Pilotos</a><a href="#descargar">Descargar</a></nav>
+</header>
+
+<main>
+<section id="inicio" class="hero">
+  <div class="screen">
+    <video id="trailer" src="assets/trailer.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline></video>
+    <button id="sound" class="glass">Activar sonido</button>
+  </div>
+  <p class="note">Cinemática grabada en el motor del juego. Todavía no es jugabilidad.</p>
+  <h1>KRYTON<br>KART RACING</h1>
+  <p class="lead">Karts de energía, ciudades de neón y una copa que puede apagar el mundo.</p>
+  <a class="btn" href="#descargar">Ver descargas</a>
+</section>
+
+<section id="circuitos" class="rail">
+  <div class="pin">
+    <h2>Circuitos</h2>
+    <p>Baja para recorrerlos. Toca uno y el mundo cambia contigo. Son diseños en concepto.</p>
+    <div class="track" id="worlds">
+      <button class="world glass" data-env="neon" aria-pressed="true"><b>Ciudad Neón</b><span>Autopistas elevadas y atajos entre rascacielos.</span></button>
+      <button class="world glass" data-env="fuego" aria-pressed="false"><b>Desierto de Fuego</b><span>Dunas, grietas ardientes y saltos largos.</span></button>
+      <button class="world glass" data-env="hielo" aria-pressed="false"><b>Reino Congelado</b><span>Curvas de hielo donde derrapar es obligatorio.</span></button>
+      <button class="world glass" data-env="cristal" aria-pressed="false"><b>Bosque Cristalino</b><span>Senderos estrechos entre prismas que brillan.</span></button>
+      <button class="world glass" data-env="espacio" aria-pressed="false"><b>Circuito Espacial</b><span>Gravedad baja y pista sin suelo debajo.</span></button>
+    </div>
+    <div class="progress"><i id="progress"></i></div>
+  </div>
+</section>
+
+<section id="pilotos">
+  <h2>Pilotos</h2>
+  <p>Toca una tarjeta para ver sus estadísticas de diseño.</p>
+  <div class="cards">
+    <button class="pilot glass" style="--c:#22e6ff" aria-expanded="false"><b>Nova</b><span>Mecánica que armó su kart con piezas del viejo estadio.</span>
+      <dl><dt>Velocidad</dt><dd style="--v:.7"></dd><dt>Aceleración</dt><dd style="--v:.8"></dd><dt>Manejo</dt><dd style="--v:.85"></dd></dl></button>
+    <button class="pilot glass" style="--c:#a855ff" aria-expanded="false"><b>Vex</b><span>Campeón arrogante que corre para quien mejor pague.</span>
+      <dl><dt>Velocidad</dt><dd style="--v:.95"></dd><dt>Aceleración</dt><dd style="--v:.55"></dd><dt>Manejo</dt><dd style="--v:.65"></dd></dl></button>
+    <button class="pilot glass" style="--c:#ff8c1a" aria-expanded="false"><b>Brasa</b><span>Repartidora del desierto. Frena poco y habla mucho.</span>
+      <dl><dt>Velocidad</dt><dd style="--v:.75"></dd><dt>Aceleración</dt><dd style="--v:.95"></dd><dt>Manejo</dt><dd style="--v:.55"></dd></dl></button>
+  </div>
+</section>
+
+<section id="historia">
+  <h2>La historia</h2>
+  <div class="glass panel">
+    <p>La Copa Kryton reparte el Núcleo, la energía que mantiene encendidos todos los territorios. Este año el magnate Umbral compró a los favoritos para quedársela.</p>
+    <p>Nova, con un kart remendado y un robot de taller que opina demasiado, tiene que ganar circuito a circuito antes de que se apague la primera ciudad.</p>
+  </div>
+</section>
+
+<section id="estado">
+  <h2>Cómo va el juego</h2>
+  <div class="cards">
+    <div class="glass panel"><h3>Ya funciona (v0.1.0)</h3><ul><li>Cinemática de presentación en 3D</li><li>Menú con configuración</li><li>Compilación para Windows y Android</li></ul></div>
+    <div class="glass panel"><h3>En camino</h3><ul><li>Conducción, circuitos y poderes</li><li>Modo historia y garaje</li><li>Cuentas y multijugador</li></ul></div>
+  </div>
+</section>
+
+<section id="descargar">
+  <h2>Descargar</h2>
+  <div class="glass panel">
+    <p id="device">Detectando tu dispositivo…</p>
+    <a id="dl" class="btn" hidden></a>
+    <p class="note">Versión de prueba 0.1.0: solo presentación y menú, todavía sin carreras.</p>
+  </div>
+</section>
+</main>
+<footer>KRYTON ECOSYSTEM desarrolla KRYTON PLATFORM y KRYTON KART RACING. Personajes, arte y sonido originales.</footer>
+<script src="app.js"></script>
+</body>
+</html>

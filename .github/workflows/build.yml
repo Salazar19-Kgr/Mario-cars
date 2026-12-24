@@ -46,3 +46,22 @@ jobs:
           name: kryton-android-prueba
           path: builds/android/*.apk
           if-no-files-found: error
+
+  publicar:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [windows, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Publicar versión de prueba
+        run: |
+          gh release view prueba >/dev/null 2>&1 || gh release create prueba --prerelease --target "$GITHUB_SHA" --title "Versión de prueba" --notes "Compilación automática: presentación y menú, sin carreras todavía."
+          gh release upload prueba dist/KrytonKartRacing-Setup.exe dist/KrytonKartRacing.apk --clobber

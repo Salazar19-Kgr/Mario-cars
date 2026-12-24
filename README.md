@@ -7,10 +7,14 @@ Todos los personajes, logotipos y sonidos son originales.
 
 | Funciona | Todavía no existe |
 |---|---|
-| Intro animada con sonido, Enter / toque | Kart, físicas y circuitos |
+| Intro animada con sonido, Enter / toque | Conducción, físicas y circuitos jugables |
 | Omitir intro (tras verla una vez) | Objetos, historia, garaje |
-| Menú con Configuración, Ver introducción y Salir | Supabase, multijugador, página web |
+| Menú con Configuración, Ver introducción y Salir | Supabase, multijugador, alojamiento de la web |
 | Volumen y pantalla completa guardados | |
+
+## Web
+
+El portal está en `website/`. Para verlo en el teléfono: `python -m http.server 8080 -d website` y abre `http://localhost:8080`.
 
 ## Termux
 

@@ -5,8 +5,11 @@ const PROMPT_AT := 9.6
 
 var t := 0.0
 var leaving := false
+## En modo tráiler (vídeo web) no se muestra el aviso de continuar.
+var trailer := OS.get_cmdline_user_args().has("--trailer")
 
-@onready var background: Control = $Background
+@onready var world: Node3D = $World
+@onready var shade: ColorRect = $Shade
 @onready var stage: Control = $Stage
 @onready var music: AudioStreamPlayer = $Music
 
@@ -16,7 +19,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
-	background.intensity = clampf((t - 7.0) / 2.0, 0.0, 1.0)
+	world.update_world(t)
+	# Oscurece el mundo mientras aparecen las marcas.
+	var dim := maxf(_window(t, 0.6, 4.9), _window(t, 5.2, 7.8))
+	shade.color.a = maxf(0.55 * dim, 1.0 - clampf(t / 1.2, 0.0, 1.0))
 	stage.queue_redraw()
 
 func can_continue() -> bool:
@@ -70,10 +76,10 @@ func _draw_stage() -> void:
 	var title := clampf((t - 7.8) / 0.7, 0.0, 1.0)
 	if title > 0.0:
 		var slide := (1.0 - ease(title, 0.3)) * 80.0
-		Emblem.draw(stage, Vector2(w * 0.5, h * 0.20), 66.0, title, 1.0, t)
-		_text("KRYTON", h * 0.46 - slide, 116, Color(0.2, 0.9, 1.0, title))
-		_text("KART RACING", h * 0.60 + slide, 90, Color(0.96, 0.98, 1.0, title))
-	if t >= PROMPT_AT:
+		Emblem.draw(stage, Vector2(w * 0.5, h * 0.10), 40.0, title, 1.0, t)
+		_text("KRYTON", h * 0.29 - slide, 108, Color(0.2, 0.9, 1.0, title))
+		_text("KART RACING", h * 0.40 + slide, 78, Color(0.96, 0.98, 1.0, title))
+	if t >= PROMPT_AT and not trailer:
 		var blink := 0.55 + 0.45 * sin((t - PROMPT_AT) * 4.0)
 		var prompt := "TOCA LA PANTALLA PARA CONTINUAR" if OS.has_feature("mobile") else "PRESIONA ENTER PARA CONTINUAR"
-		_text(prompt, h * 0.87, 34, Color(1.0, 0.86, 0.3, blink))
+		_text(prompt, h * 0.93, 34, Color(1.0, 0.86, 0.3, blink))
