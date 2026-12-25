@@ -35,11 +35,11 @@ document.querySelectorAll(".pilot").forEach((card) => card.addEventListener("cli
 
 /* Entorno animado en canvas: cambia con el circuito y acelera al hacer scroll. */
 const ENV = {
-  valle:  { sky: ["#2a86e8", "#bfe4ff"], far: "#8d6a52", land: "#3fae3a", cap: "#ffffff", dot: "#ffffff", shape: "peaks", fall: 0 },
-  fuego:  { sky: ["#f06a2a", "#ffd48a"], far: "#a9432a", land: "#d9963f", cap: "#d96a3a", dot: "#fff0c0", shape: "mesa",  fall: -0.5 },
-  hielo:  { sky: ["#5aa9e6", "#e6f7ff"], far: "#7fa9c9", land: "#eef8ff", cap: "#ffffff", dot: "#ffffff", shape: "peaks", fall: 1 },
-  bosque: { sky: ["#2f8f9d", "#c4f0c2"], far: "#1f6b3a", land: "#2e8b3d", cap: "#2b9a4a", dot: "#fff7a8", shape: "pines", fall: -0.2 },
-  islas:  { sky: ["#1d6fd8", "#aee3ff"], far: "#7a5a3a", land: "#4fc04a", cap: "#4fc04a", dot: "#ffffff", shape: "isles", fall: 0 },
+  valle:  { sky: ["#44688c", "#adbdc4"], far: "#6e5a4d", land: "#4c6b3d", cap: "#e4e8ea", dot: "#ffffff", shape: "peaks", fall: 0 },
+  fuego:  { sky: ["#7d5446", "#c3a590"], far: "#6f3d31", land: "#8f6f4f", cap: "#8c5443", dot: "#ddd0c2", shape: "mesa",  fall: -0.4 },
+  hielo:  { sky: ["#55728c", "#cfdae1"], far: "#718a9e", land: "#c3d0d8", cap: "#eef2f4", dot: "#ffffff", shape: "peaks", fall: 1 },
+  bosque: { sky: ["#3f6668", "#aec2b4"], far: "#2b4a34", land: "#36583a", cap: "#3a624a", dot: "#d5ddd0", shape: "pines", fall: -0.2 },
+  islas:  { sky: ["#3a5a80", "#a9bccb"], far: "#5f4a38", land: "#4e7145", cap: "#4e7145", dot: "#ffffff", shape: "isles", fall: 0 },
 };
 const canvas = $("#env"), ctx = canvas.getContext("2d");
 let W, H, dots = [], env = ENV.valle, dist = 0, boost = 0, last = 0, flash = 0;
@@ -94,7 +94,7 @@ function draw(dt) {
     const k0 = (i / 16 + dist * 0.09) % 1, k1 = Math.min(1, k0 + 1 / 16);
     const at = (k, side) => { const q = k * k; return [W / 2 + side * (24 + (W * 0.55 - 24) * q), hz + (H - hz) * q]; };
     for (const side of [-1, 1]) {
-      poly(i % 2 ? "#ffffff" : "#e02a1e", [at(k0, side), at(k0, side * 1.12), at(k1, side * 1.12), at(k1, side)]);
+      poly(i % 2 ? "#ffffff" : "#8a2f27", [at(k0, side), at(k0, side * 1.12), at(k1, side * 1.12), at(k1, side)]);
     }
     if (i % 2) poly("#ffffff", [at(k0, -0.015), at(k0, 0.015), at(k1, 0.015), at(k1, -0.015)]);
   }

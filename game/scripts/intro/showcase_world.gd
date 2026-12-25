@@ -1,23 +1,28 @@
 extends Node3D
-## Escenario 3D original: valle entre montañas y tres pilotos KRYTON.
+## Escenario 3D original: valle entre montañas y cuatro pilotos propios.
 ## Personajes KayKit y árboles Kenney, ambos CC0.
 ## Las posiciones dependen solo de `t`, así que la escena es repetible.
 
 const WIDTH := 9.0
-const KART_COLORS := [Color(0.9, 0.16, 0.12), Color(0.12, 0.45, 0.95), Color(0.15, 0.7, 0.25)]
-const DRIVERS := ["Knight", "Mage", "Rogue"]
+const KART_COLORS := [Color(0.55, 0.13, 0.11), Color(0.16, 0.34, 0.24), Color(0.17, 0.27, 0.42), Color(0.42, 0.29, 0.2)]
+const DRIVERS := ["Knight", "Rogue", "Rogue_Hooded", "Barbarian"]
+const BRAND_END := 3.6
+const DRIVER_TIME := 2.2
+const COUNT_AT := BRAND_END + DRIVER_TIME * 4
+const GO_AT := COUNT_AT + 1.8
 
 var t := 0.0
 var karts: Array[Node3D] = []
 var camera: Camera3D
 var rng := RandomNumberGenerator.new()
+var drivers: Array[Node3D] = []
 
 func _ready() -> void:
 	rng.seed = 2026
 	_environment()
 	_track()
 	_scenery()
-	for i in 3:
+	for i in 4:
 		var kart := _kart(KART_COLORS[i], DRIVERS[i])
 		add_child(kart)
 		karts.append(kart)
@@ -61,9 +66,9 @@ func _box(parent: Node3D, size: Vector3, material: Material, pos: Vector3, rot :
 
 func _environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.16, 0.48, 0.92)
-	sky_mat.sky_horizon_color = Color(0.72, 0.88, 1.0)
-	sky_mat.ground_horizon_color = Color(0.72, 0.88, 1.0)
+	sky_mat.sky_top_color = Color(0.27, 0.41, 0.56)
+	sky_mat.sky_horizon_color = Color(0.68, 0.74, 0.77)
+	sky_mat.ground_horizon_color = Color(0.68, 0.74, 0.77)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -72,8 +77,10 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.83, 1.0)
 	env.ambient_light_energy = 0.55
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.72
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.86, 1.0)
+	env.fog_light_color = Color(0.66, 0.72, 0.76)
 	env.fog_density = 0.0022
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
@@ -81,7 +88,7 @@ func _environment() -> void:
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.85, 0.7, 0.0)
-	sun.light_color = Color(1.0, 0.95, 0.84)
+	sun.light_color = Color(0.96, 0.94, 0.9)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
@@ -105,8 +112,8 @@ func _ribbon(inner: float, outer: float, height: float, material: Material) -> v
 func _track() -> void:
 	var half := WIDTH * 0.5
 	_ribbon(-half, half, 0.0, _material(Color(0.24, 0.25, 0.28), 0.0, 0.0))
-	var red := _material(Color(0.9, 0.12, 0.1))
-	var white := _material(Color(0.96, 0.96, 0.96))
+	var red := _material(Color(0.52, 0.14, 0.11))
+	var white := _material(Color(0.82, 0.83, 0.82))
 	for i in 220:
 		var f := frame(TAU * i / 220)
 		for side in [-1.0, 1.0]:
@@ -124,10 +131,10 @@ func _track() -> void:
 			post.bottom_radius = 0.45
 			post.height = 6.0
 			_mesh(arch, post, white, Vector3(side * (half + 1.3), 3.0, 0))
-		_box(arch, Vector3(WIDTH + 3.4, 1.4, 0.3), _material(KART_COLORS[i % 3]), Vector3(0, 6.2, 0))
+		_box(arch, Vector3(WIDTH + 3.4, 1.4, 0.3), _material(KART_COLORS[i % 4]), Vector3(0, 6.2, 0))
 		for face in [-1.0, 1.0]:
 			var sign_text := Label3D.new()
-			sign_text.text = "KRYTON"
+			sign_text.text = "CUMBRE"
 			sign_text.font_size = 160
 			sign_text.pixel_size = 0.006
 			sign_text.position = Vector3(0, 6.2, face * 0.17)
@@ -160,13 +167,13 @@ func _mountains() -> void:
 				var b := quad[tri[1]]
 				var c := quad[tri[2]]
 				var high := (a.y + b.y + c.y) / 3.0
-				var color := Color(0.33, 0.66, 0.22)
+				var color := Color(0.3, 0.43, 0.24)
 				if high > 27.0:
 					color = Color(0.95, 0.97, 1.0)
 				elif high > 13.0:
 					color = Color(0.52, 0.4, 0.3)
 				elif high > 4.0:
-					color = Color(0.22, 0.5, 0.2)
+					color = Color(0.19, 0.33, 0.2)
 				st.set_normal((c - a).cross(b - a).normalized())
 				for v in [a, b, c]:
 					st.set_color(color)
@@ -180,7 +187,6 @@ func _mountains() -> void:
 func _scenery() -> void:
 	_mountains()
 	var forest: PackedScene = load("res://assets/kenney/decoration-forest.glb")
-	var tents: PackedScene = load("res://assets/kenney/decoration-tents.glb")
 	var placed: Array[Vector3] = []
 	for i in 400:
 		var p := Vector3(rng.randf_range(-78, 78), -0.1, rng.randf_range(-55, 55))
@@ -192,7 +198,7 @@ func _scenery() -> void:
 		if not clear:
 			continue
 		placed.append(p)
-		var prop: Node3D = (tents if placed.size() % 9 == 0 else forest).instantiate()
+		var prop: Node3D = forest.instantiate()
 		prop.position = p
 		prop.scale = Vector3.ONE * rng.randf_range(0.7, 0.95)
 		prop.rotation.y = rng.randi_range(0, 3) * PI / 2
@@ -255,6 +261,8 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 				(mesh as MeshInstance3D).visible = false
 	var anim: AnimationPlayer = driver.find_child("AnimationPlayer", true, false)
 	anim.play("Sit_Chair_Idle")
+	drivers.append(driver)
+	_extras(kart, driver_name, paint, black, chrome)
 	var dust := CPUParticles3D.new()
 	dust.amount = 30
 	dust.lifetime = 0.55
@@ -276,21 +284,114 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	kart.add_child(dust)
 	return kart
 
+## Detalles propios del kart de cada piloto.
+func _extras(kart: Node3D, who: String, paint: Material, black: Material, chrome: Material) -> void:
+	match who:
+		"Knight":  # Alerón alto.
+			_box(kart, Vector3(2.2, 0.14, 0.55), paint, Vector3(0, 1.55, 1.45))
+			for x in [-0.8, 0.8]:
+				_box(kart, Vector3(0.14, 0.9, 0.2), chrome, Vector3(x, 1.1, 1.45))
+		"Rogue":  # Jaula de explorador y rueda de repuesto.
+			for x in [-0.65, 0.65]:
+				_capsule(kart, 0.08, 1.6, black, Vector3(x, 1.25, 1.15), Vector3.ZERO)
+			_capsule(kart, 0.08, 1.45, black, Vector3(0, 2.0, 1.15), Vector3(0, 0, PI / 2))
+			var spare := TorusMesh.new()
+			spare.inner_radius = 0.16
+			spare.outer_radius = 0.48
+			_mesh(kart, spare, black, Vector3(0, 0.9, 1.75), Vector3(PI / 2, 0, 0))
+		"Rogue_Hooded":  # Aletas laterales afiladas.
+			for x in [-1.0, 1.0]:
+				_box(kart, Vector3(0.1, 0.7, 1.1), paint, Vector3(x, 1.0, 1.2), Vector3(0.45, 0, x * -0.3))
+		"Barbarian":  # Escapes gruesos y defensa de hierro.
+			for x in [-0.55, 0.55]:
+				_capsule(kart, 0.2, 1.5, chrome, Vector3(x, 1.05, 1.45), Vector3(0.9, 0, 0))
+			_capsule(kart, 0.16, 2.3, black, Vector3(0, 0.45, -1.8), Vector3(0, 0, PI / 2))
+
+func _play(i: int, animation: String) -> void:
+	var anim: AnimationPlayer = drivers[i].find_child("AnimationPlayer", true, false)
+	if anim.current_animation != animation:
+		anim.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+		anim.play(animation, 0.15)
+
+func _place(i: int, u: float, lane: float, height: float, turn: float) -> void:
+	var f := frame(u)
+	karts[i].transform = Transform3D(f.basis.rotated(Vector3.UP, turn), f * Vector3(lane, height, 0))
+
+const START := 1.45
+const LANES := [-2.2, 2.2, -2.2, 2.2]
+const ROWS := [0.0, -0.03, -0.14, -0.17]
+const CHEERS := ["Cheer", "Jump_Full_Short", "Throw", "Cheer"]
+
 func update_world(time: float) -> void:
 	t = time
-	for i in karts.size():
-		var u := t * 0.42 - i * 0.075 + 0.025 * sin(t * 1.3 + i * 2.1)
-		var lane := (i - 1) * 2.3 + sin(t * 1.7 + i) * 0.7
-		var f := frame(u)
-		karts[i].transform = Transform3D(f.basis.rotated(Vector3.UP, sin(t * 2.2 + i) * 0.14), f * Vector3(lane, 0, 0))
-	var lead := frame(t * 0.42 - 0.075)
+	var focus := clampi(int((t - BRAND_END) / DRIVER_TIME), 0, 3)
+	var local := t - BRAND_END - focus * DRIVER_TIME
+	var run := maxf(t - GO_AT, 0.0)
+	var travel := 0.42 * (run - 0.8 * (1.0 - exp(-run / 0.8)))  # Arranque progresivo.
+	for i in 4:
+		var u: float = START + ROWS[i] + travel
+		var lane: float = LANES[i]
+		var height := 0.0
+		var turn := 0.0
+		var animation := "Sit_Chair_Idle"
+		var hop := 0.0
+		if t < COUNT_AT:
+			if i == focus and local > 0.0:
+				# Derrapa hasta su sitio, salta y saluda.
+				var arrive := 1.0 - clampf(local / 0.55, 0.0, 1.0)
+				u -= 0.16 * arrive * arrive
+				turn = arrive * 1.1
+				height = 0.5 * maxf(sin((local - 0.55) * 7.0), 0.0) if local < 1.0 else 0.0
+				if local > 0.9:
+					animation = CHEERS[i]
+					hop = 0.45
+		elif t < GO_AT:
+			height = absf(sin(t * 38.0 + i)) * 0.04  # Motores temblando.
+		else:
+			lane = LANES[i] + sin(run * 1.7 + i * 2.0) * 0.6 * minf(run, 1.0)
+			u += 0.022 * sin(run * 1.2 + i * 1.9) * minf(run, 1.0)
+			turn = sin(run * 2.2 + i) * 0.16 * minf(run, 1.0)
+			height = maxf(sin(run * 2.6 + i * 1.6) - 0.75, 0.0) * 3.0 * minf(run, 1.0)
+		_place(i, u, lane, height, turn)
+		_play(i, animation)
+		drivers[i].position.y = 0.34 + hop
+		karts[i].visible = true
+	var target: Vector3
 	var eye: Vector3
-	var target := lead.origin + Vector3(0, 1.2, 0)
-	if t < 4.8:  # Vuelo sobre el circuito.
-		eye = lead * Vector3(14.0 - t * 2.0, 17.0 - t * 2.4, 24.0 - t * 2.6)
-	elif t < 7.8:  # Persecución lateral a ras de pista.
-		eye = lead * Vector3(-6.8, 2.0, 2.0 - (t - 4.8) * 2.0)
-	else:  # Plano frontal: los karts vienen hacia la cámara.
-		eye = lead * Vector3(2.2 * sin((t - 7.8) * 0.6), 2.6, -8.6 - (t - 7.8) * 0.12)
-		target += Vector3(0, 0.3, 0)
+	if t < COUNT_AT:  # Plano cercano del piloto presentado.
+		var k := karts[focus]
+		target = k.transform * Vector3(0, 1.25, 0)
+		var angle := -0.75 + clampf(local / DRIVER_TIME, 0.0, 1.0)
+		if LANES[focus] > 0.0:
+			angle = -angle
+		eye = k.transform * Vector3(sin(angle) * 5.6, 2.2, -cos(angle) * 5.6)
+		camera.fov = 58.0
+	elif t < GO_AT:  # Parrilla de salida.
+		target = frame(START - 0.07).origin + Vector3(0, 1.0, 0)
+		eye = frame(START + 0.14) * Vector3(0, 3.4 - (t - COUNT_AT) * 0.5, 0)
+		camera.fov = 62.0
+	else:  # Carrera: la cámara va delante mirando a los pilotos.
+		var lead := frame(START - 0.07 + travel)
+		target = lead.origin + Vector3(0, 1.4, 0)
+		eye = lead * Vector3(3.0 * sin(run * 0.7), 2.6 + run * 0.08, -10.5)
+		camera.fov = 68.0
 	camera.look_at_from_position(eye, target, Vector3.UP)
+	# Ningún otro kart debe tapar al piloto presentado.
+	if t >= BRAND_END and t < COUNT_AT:
+		for i in 4:
+			karts[i].visible = i == focus or karts[i].position.distance_to(eye) > 5.0
+
+## Escaparate del menú: un solo piloto saludando y la cámara girando despacio.
+func showcase(time: float, index: int) -> void:
+	for i in 4:
+		karts[i].visible = i == index
+		_place(i, START, 0.0, 0.0, 0.0)
+		_play(i, "Sit_Chair_Idle")
+		drivers[i].position.y = 0.34
+	var k := karts[index]
+	var angle := 0.65 + sin(time * 0.35) * 0.45
+	var eye := k.transform * Vector3(sin(angle) * 6.4, 2.3, -cos(angle) * 6.4)
+	# Encuadra el kart a la derecha para dejar sitio a los botones.
+	var side := (k.position - eye).cross(Vector3.UP).normalized()
+	camera.fov = 55.0
+	camera.look_at_from_position(eye, k.transform * Vector3(0, 1.0, 0) - side * 2.0, Vector3.UP)

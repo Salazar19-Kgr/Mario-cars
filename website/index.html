@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>KRYTON KART RACING</title>
-<meta name="claude:search" content="Portal de KRYTON KART RACING, un juego de karts en desarrollo entre montañas. Tiene cinemática, circuitos que cambian el ambiente al tocarlos, pilotos, historia y descargas. Estilo de aventura a pleno día con efectos de cristal líquido.">
+<title>CUMBRE KART</title>
+<meta name="claude:search" content="Portal de CUMBRE KART, un juego de karts en desarrollo entre montañas. Tiene cinemática, circuitos que cambian el ambiente al tocarlos, pilotos, historia y descargas. Estilo de aventura a pleno día con efectos de cristal líquido.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Sora:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -11,7 +11,7 @@
 <body data-env="valle">
 <canvas id="env" aria-hidden="true"></canvas>
 <header class="bar glass">
-  <a class="brand" href="#inicio"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-56 48-28V28L0 56-48 28V-28Z" fill="none" stroke="#f23324" stroke-width="7"/><path d="M-24-30h13v60h-13zM-6-3 16-30h15L4 2Z" fill="#eef6ff"/><path d="M-6 3 4-2 31 30H16Z" fill="#ffc71a"/></svg>KRYTON PLATFORM</a>
+  <a class="brand" href="#inicio"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-56 48-28V28L0 56-48 28V-28Z" fill="none" stroke="#9c3a30" stroke-width="7"/><path d="M-24-30h13v60h-13zM-6-3 16-30h15L4 2Z" fill="#eef6ff"/><path d="M-6 3 4-2 31 30H16Z" fill="#c9cfd4"/></svg>KRYTON PLATFORM</a>
   <nav><a href="#circuitos">Circuitos</a><a href="#pilotos">Pilotos</a><a href="#descargar">Descargar</a></nav>
 </header>
 
@@ -22,7 +22,7 @@
     <button id="sound" class="glass">Activar sonido</button>
   </div>
   <p class="note">Cinemática grabada en el motor del juego. Todavía no es jugabilidad.</p>
-  <h1>KRYTON<br>KART RACING</h1>
+  <h1>CUMBRE<br>KART</h1>
   <p class="lead">Carreras de karts entre montañas, bosques y nieve, con héroes que no saben frenar.</p>
   <a class="btn" href="#descargar">Ver descargas</a>
 </section>
@@ -46,12 +46,14 @@
   <h2>Pilotos</h2>
   <p>Toca una tarjeta para ver sus estadísticas de diseño.</p>
   <div class="cards">
-    <button class="pilot glass" style="--c:#d92a1e" aria-expanded="false"><img src="assets/bruno.jpg" width="600" height="480" loading="lazy" alt="un caballero con armadura en su kart"><b>Sir Bruno</b><span>Caballero que cambió su caballo por un kart rojo y no se quita el casco.</span>
+    <button class="pilot glass" style="--c:#a8423a" aria-expanded="false"><img src="assets/bruno.jpg" width="600" height="480" loading="lazy" alt="un caballero con armadura en su kart"><b>Bruno</b><span>Caballero del kart rojo. No se quita el casco.</span>
       <dl><dt>Velocidad</dt><dd style="--v:0.95"></dd><dt>Aceleración</dt><dd style="--v:0.55"></dd><dt>Manejo</dt><dd style="--v:0.65"></dd></dl></button>
-    <button class="pilot glass" style="--c:#1f6fe5" aria-expanded="false"><img src="assets/lila.jpg" width="600" height="480" loading="lazy" alt="una maga con sombrero en su kart"><b>Maga Lila</b><span>Calcula cada curva y jura que no usa hechizos en carrera.</span>
+    <button class="pilot glass" style="--c:#5f9a78" aria-expanded="false"><img src="assets/vera.jpg" width="600" height="480" loading="lazy" alt="una exploradora vestida de verde en su kart"><b>Vera</b><span>Exploradora que conoce todos los atajos.</span>
+      <dl><dt>Velocidad</dt><dd style="--v:0.75"></dd><dt>Aceleración</dt><dd style="--v:0.85"></dd><dt>Manejo</dt><dd style="--v:0.8"></dd></dl></button>
+    <button class="pilot glass" style="--c:#6f8fbc" aria-expanded="false"><img src="assets/sombra.jpg" width="600" height="480" loading="lazy" alt="un piloto encapuchado en su kart"><b>Sombra</b><span>Encapuchado silencioso. Nadie lo ve llegar.</span>
       <dl><dt>Velocidad</dt><dd style="--v:0.7"></dd><dt>Aceleración</dt><dd style="--v:0.8"></dd><dt>Manejo</dt><dd style="--v:0.9"></dd></dl></button>
-    <button class="pilot glass" style="--c:#1f9d3c" aria-expanded="false"><img src="assets/rulo.jpg" width="600" height="480" loading="lazy" alt="un explorador vestido de verde en su kart"><b>Rulo</b><span>Explorador que conoce todos los atajos y alguno que no existe.</span>
-      <dl><dt>Velocidad</dt><dd style="--v:0.75"></dd><dt>Aceleración</dt><dd style="--v:0.95"></dd><dt>Manejo</dt><dd style="--v:0.6"></dd></dl></button>
+    <button class="pilot glass" style="--c:#a9825f" aria-expanded="false"><img src="assets/tronco.jpg" width="600" height="480" loading="lazy" alt="un guerrero con piel de oso en su kart"><b>Tronco</b><span>Motor grande y poca paciencia.</span>
+      <dl><dt>Velocidad</dt><dd style="--v:0.9"></dd><dt>Aceleración</dt><dd style="--v:0.6"></dd><dt>Manejo</dt><dd style="--v:0.5"></dd></dl></button>
   </div>
 </section>
 
@@ -59,14 +61,14 @@
   <h2>La historia</h2>
   <div class="glass panel">
     <p>Cada invierno, la Copa de las Cumbres decide quién guarda la Campana del Deshielo. Si no suena a tiempo, la nieve no se va y el valle se queda sin cosecha.</p>
-    <p>Este año la campana desapareció. El Barón Escarcha promete devolverla solo a quien le gane en la última pista, y Bruno, Lila y Rulo tendrán que dejar de discutir para llegar hasta allí.</p>
+    <p>Este año la campana desapareció. El Barón Escarcha promete devolverla solo a quien le gane en la última pista, y Bruno, Vera, Sombra y Tronco tendrán que dejar de discutir para llegar hasta allí.</p>
   </div>
 </section>
 
 <section id="estado">
   <h2>Cómo va el juego</h2>
   <div class="cards">
-    <div class="glass panel"><h3>Ya funciona (v0.1.0)</h3><ul><li>Cinemática de presentación en 3D con pilotos y montañas</li><li>Menú con configuración</li><li>Compilación para Windows y Android</li></ul></div>
+    <div class="glass panel"><h3>Ya funciona (v0.2.0)</h3><ul><li>Cinemática de presentación en 3D con pilotos y montañas</li><li>Menú con selección de piloto y configuración</li><li>Compilación para Windows y Android</li></ul></div>
     <div class="glass panel"><h3>En camino</h3><ul><li>Conducción, circuitos y poderes</li><li>Modo historia y garaje</li><li>Cuentas y multijugador</li></ul></div>
   </div>
 </section>
@@ -76,11 +78,11 @@
   <div class="glass panel">
     <p id="device">Detectando tu dispositivo…</p>
     <a id="dl" class="btn" hidden></a>
-    <p class="note">Versión de prueba 0.1.0: solo presentación y menú, todavía sin carreras.</p>
+    <p class="note">Versión de prueba 0.2.0: solo presentación y menú, todavía sin carreras.</p>
   </div>
 </section>
 </main>
-<footer>KRYTON ECOSYSTEM desarrolla KRYTON PLATFORM y KRYTON KART RACING. Modelos 3D de KayKit y Kenney, de uso libre (CC0).</footer>
+<footer>Una creación de KRYTON PLATFORM. Modelos 3D de KayKit y Kenney, de uso libre (CC0).</footer>
 <script src="app.js"></script>
 </body>
 </html>

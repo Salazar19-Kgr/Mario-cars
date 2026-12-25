@@ -1,6 +1,6 @@
-# KRYTON KART RACING
+# CUMBRE KART
 
-Videojuego de karts de **KRYTON ECOSYSTEM** (KRYTON PLATFORM). Godot 4.4.1 + GDScript.
+Videojuego de karts de **KRYTON PLATFORM**. Godot 4.4.1 + GDScript.
 Logotipos, sonidos, historia y escenario propios. Modelos 3D de KayKit y Kenney (CC0).
 Sin recursos de Nintendo ni de otras franquicias.
 

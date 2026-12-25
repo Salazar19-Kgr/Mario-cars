@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://k82rkinm6dsx"
-path="res://.godot/imported/Mage_mage_texture.png-c6d1ae9f4fc378a334f5ceac16a7de66.ctex"
+uid="uid://dtdu02cvx3kp7"
+path="res://.godot/imported/Rogue_Hooded_rogue_texture.png-fead17afd9ae4337a793804c2354d2a6.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "4929e1d8419d602df7a7be89ce778863"
+"md5": "5b6fbb4d6c67e8c66dd2dffbb40f8812"
 }
 
 [deps]
 
-source_file="res://assets/kaykit/Mage_mage_texture.png"
-dest_files=["res://.godot/imported/Mage_mage_texture.png-c6d1ae9f4fc378a334f5ceac16a7de66.ctex"]
+source_file="res://assets/kaykit/Rogue_Hooded_rogue_texture.png"
+dest_files=["res://.godot/imported/Rogue_Hooded_rogue_texture.png-fead17afd9ae4337a793804c2354d2a6.ctex"]
 
 [params]
 

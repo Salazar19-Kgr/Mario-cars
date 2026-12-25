@@ -22,19 +22,26 @@ def tone(buf, start, length, freq, vol, attack=0.02):
         buf[a + i] += w * env * vol
 
 def intro():
-    buf = [0.0] * int(11 * RATE)
-    tone(buf, 0.3, 4.0, 55, 0.6, 1.2)
-    for n, f in enumerate((220, 277.18, 329.63, 440)):
-        tone(buf, 1.0 + n * 0.22, 2.8, f, 0.3)
-    random.seed(7); low = 0.0
-    for i in range(int(0.9 * RATE)):
-        k = i / (0.9 * RATE)
-        low += (random.uniform(-1, 1) - low) * (0.02 + 0.4 * k)
-        buf[int(4.5 * RATE) + i] += low * math.sin(math.pi * k) * 0.9
-    for f in (293.66, 369.99, 440): tone(buf, 5.3, 2.4, f, 0.28)
-    tone(buf, 7.8, 3.0, 73.42, 0.7, 0.01)
-    for n, f in enumerate((329.63, 415.30, 493.88, 659.25, 830.61)):
-        tone(buf, 7.8 + n * 0.12, 3.0 - n * 0.12, f, 0.26)
+    buf = [0.0] * int(21 * RATE)
+    for n in range(14):  # una nota por letra de la marca
+        tone(buf, 0.2 + n * 0.09, 0.3, 220 * 2 ** (n / 12), 0.25, 0.005)
+    for f in (130.81, 196.0, 261.63, 329.63):
+        tone(buf, 1.6, 1.9, f, 0.25)
+    bass = (110.0, 146.83, 130.81, 98.0)
+    melody = (440.0, 523.25, 659.25, 523.25)
+    for d in range(4):  # entrada de cada piloto
+        start = 3.6 + d * 2.2
+        for i in range(8):
+            tone(buf, start + i * 0.275, 0.25, bass[d], 0.4, 0.005)
+        for i, f in enumerate(melody):
+            tone(buf, start + 0.9 + i * 0.14, 0.3, f * bass[d] / 110.0, 0.18, 0.005)
+    for i in range(3):
+        tone(buf, 12.4 + i * 0.6, 0.3, 440, 0.6, 0.005)
+    tone(buf, 14.2, 0.8, 880, 0.7, 0.005)
+    for i in range(22):  # tema de carrera
+        start = 14.2 + i * 0.28
+        tone(buf, start, 0.24, bass[(i // 4) % 4], 0.45, 0.005)
+        tone(buf, start + 0.14, 0.2, melody[i % 4] * bass[(i // 4) % 4] / 110.0, 0.18, 0.005)
     save_wav("intro.wav", buf)
 
 def select():
@@ -43,25 +50,15 @@ def select():
     save_wav("select.wav", buf)
 
 def icon(size=512):
-    def inside(x, y, poly):
-        hit = False
-        for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
-            if (y1 > y) != (y2 > y) and x < (x2-x1)*(y-y1)/(y2-y1) + x1: hit = not hit
-        return hit
-    hexa = lambda r: [(r*math.cos(-math.pi/2 + i*math.pi/3), r*math.sin(-math.pi/2 + i*math.pi/3)) for i in range(6)]
-    outer, inner = hexa(118), hexa(104)
-    shapes = [([(-42,-55),(-18,-55),(-18,55),(-42,55)], (235,248,255)),
-              ([(-10,-6),(30,-55),(56,-55),(8,3)], (242,51,36)),
-              ([(-10,6),(8,-3),(56,55),(30,55)], (255,199,26))]
     raw = bytearray()
     for py in range(size):
         raw.append(0)
         for px in range(size):
-            x, y = (px - size/2) * 256/size, (py - size/2) * 256/size
-            c = (6, 9, 24)
-            if inside(x, y, outer) and not inside(x, y, inner): c = (51, 230, 255)
-            for poly, color in shapes:
-                if inside(x, y, poly): c = color
+            x, y = px / size, py / size
+            c = (18, 31, 51)
+            wave_y = y + 0.04 * math.sin(x * 9)
+            if 0.16 < x < 0.86 and 0.24 < wave_y < 0.76:
+                c = (232, 234, 234) if (int((x - 0.16) / 0.14) + int((wave_y - 0.24) / 0.13)) % 2 == 0 else (133, 36, 30)
             raw.extend(c)
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")

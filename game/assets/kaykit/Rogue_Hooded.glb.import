@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dno4g5ipcmbtt"
-path="res://.godot/imported/decoration-tents.glb-4fe2159d0820ecb4ccde501b2d4384a8.scn"
+uid="uid://cvh11lbwgbmfw"
+path="res://.godot/imported/Rogue_Hooded.glb-d15b887ef84a7063ebc026aa0014e601.scn"
 
 [deps]
 
-source_file="res://assets/kenney/decoration-tents.glb"
-dest_files=["res://.godot/imported/decoration-tents.glb-4fe2159d0820ecb4ccde501b2d4384a8.scn"]
+source_file="res://assets/kaykit/Rogue_Hooded.glb"
+dest_files=["res://.godot/imported/Rogue_Hooded.glb-d15b887ef84a7063ebc026aa0014e601.scn"]
 
 [params]
 

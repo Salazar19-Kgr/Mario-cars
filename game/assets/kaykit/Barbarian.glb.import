@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dp7xa12nasrjv"
-path="res://.godot/imported/Mage.glb-52a6128bc2dc2c0fc3b79a9f8a266341.scn"
+uid="uid://brqr23frp2eo"
+path="res://.godot/imported/Barbarian.glb-0570536849f767267ee559d1f8b766c9.scn"
 
 [deps]
 
-source_file="res://assets/kaykit/Mage.glb"
-dest_files=["res://.godot/imported/Mage.glb-52a6128bc2dc2c0fc3b79a9f8a266341.scn"]
+source_file="res://assets/kaykit/Barbarian.glb"
+dest_files=["res://.godot/imported/Barbarian.glb-0570536849f767267ee559d1f8b766c9.scn"]
 
 [params]
 

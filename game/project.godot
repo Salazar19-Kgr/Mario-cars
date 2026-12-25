@@ -1,8 +1,8 @@
 config_version=5
 
 [application]
-config/name="KRYTON KART RACING"
-config/version="0.1.0"
+config/name="CUMBRE KART"
+config/version="0.2.0"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://textures/icon.png"
 run/main_scene="res://scenes/boot.tscn"
