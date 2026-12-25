@@ -19,7 +19,8 @@ var drivers: Array[Node3D] = []
 var sun: DirectionalLight3D
 var motion: Dictionary = {}
 ## radio delantero, radio trasero, anchura
-const WHEELS := {"Knight": [0.42, 0.54, 1.5], "Rogue": [0.5, 0.55, 1.35], "Rogue_Hooded": [0.4, 0.5, 1.8], "Barbarian": [0.46, 0.64, 2.0]}
+const CarBody := preload("res://scripts/intro/car_body.gd")
+const WHEELS := {"Knight": [0.43, 0.49, 0.42], "Rogue": [0.44, 0.48, 0.38], "Rogue_Hooded": [0.4, 0.47, 0.44], "Barbarian": [0.46, 0.54, 0.5]}
 var calm_materials: Dictionary = {}
 
 func _ready() -> void:
@@ -269,54 +270,81 @@ func _capsule(parent: Node3D, radius: float, length: float, material: Material, 
 
 func _kart(color: Color, driver_name: String) -> Node3D:
 	var kart := Node3D.new()
-	var paint := _material(color, 0.0, 0.35)
-	var black := _material(Color(0.07, 0.07, 0.08))
-	var chrome := _material(Color(0.82, 0.85, 0.9), 0.0, 0.8)
-	var along := Vector3(PI / 2, 0, 0)
+	var black := _material(Color(0.05, 0.05, 0.06))
+	var chrome := _material(Color(0.62, 0.65, 0.7), 0.0, 0.9)
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.metallic = 0.3
+	paint.roughness = 0.28
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var solid := paint.duplicate() as StandardMaterial3D
+	solid.vertex_color_use_as_albedo = false
+	solid.albedo_color = color
+	var design: Dictionary = CarBody.DESIGNS[driver_name]
+	_mesh(kart, CarBody.build(driver_name, color), paint, Vector3.ZERO)
 	var across := Vector3(0, 0, PI / 2)
-	_box(kart, Vector3(1.35, 0.22, 2.5), paint, Vector3(0, 0.45, 0))
-	for x in [-0.82, 0.82]:
-		_capsule(kart, 0.26, 2.0, paint, Vector3(x, 0.52, 0.05), along)
-		_capsule(kart, 0.1, 0.9, chrome, Vector3(x * 0.55, 0.75, 1.5), along)
-	_capsule(kart, 0.34, 1.7, paint, Vector3(0, 0.55, -1.35), across)
-	_capsule(kart, 0.24, 1.0, paint, Vector3(0, 0.74, -0.95), along)
-	_box(kart, Vector3(0.9, 0.85, 0.22), black, Vector3(0, 0.95, 0.8), Vector3(-0.15, 0, 0))
-	var wheel_ring := TorusMesh.new()
-	wheel_ring.inner_radius = 0.2
-	wheel_ring.outer_radius = 0.29
-	_mesh(kart, wheel_ring, black, Vector3(0, 1.08, -0.62), Vector3(0.95, 0, 0))
-	# Cada kart tiene su propia medida de ruedas.
+	var along := Vector3(PI / 2, 0, 0)
+	# Ruedas deportivas con sus guardabarros.
 	var size: Array = WHEELS[driver_name]
 	var wheels: Array = []
-	for x in [-1.18, 1.18]:
-		for z in [-1.05, 1.0]:
-			wheels.append(_wheel(kart, Vector3(x, 0, z), size[0] if z < 0 else size[1], size[2], black, chrome))
+	for x in [-1.08, 1.08]:
+		for z in [-1.25, 1.15]:
+			var radius: float = size[0] if z < 0 else size[1]
+			wheels.append(_wheel(kart, Vector3(x, 0, z), radius, size[2], black, chrome))
+			var arch := CarBody.fender(radius, -0.36, 0.25)
+			_mesh(kart, arch, solid, Vector3(x * 0.97, radius, z)).scale.x = signf(x)
 	kart.set_meta("wheels", wheels)
-	# Faros, pilotos traseros, parachoques y asiento.
-	var lamp := _material(Color(0.78, 0.8, 0.76), 0.15)
-	var rear := _material(Color(0.5, 0.08, 0.06), 0.3)
-	var ball := SphereMesh.new()
-	ball.radius = 0.12
-	ball.height = 0.24
-	for x in [-0.32, 0.32]:
-		_mesh(kart, ball, lamp, Vector3(x, 0.66, -1.66))
-		_mesh(kart, ball, rear, Vector3(x * 1.6, 0.56, 1.28))
-	_capsule(kart, 0.07, 1.7, chrome, Vector3(0, 0.34, -1.78), across)
-	_capsule(kart, 0.07, 1.5, chrome, Vector3(0, 0.42, 1.34), across)
-	_box(kart, Vector3(0.85, 0.16, 0.6), black, Vector3(0, 0.62, 0.55))
+	var nose: Array = design["sections"][0]
+	var second: Array = design["sections"][1]
+	var tail: Array = design["sections"][-1]
+	# Alerón delantero, difusor y faldones.
+	_box(kart, Vector3(second[1] * 2.15, 0.06, 0.45), black, Vector3(0, 0.2, nose[0] + 0.12))
+	_box(kart, Vector3(tail[1] * 1.7, 0.14, 0.3), black, Vector3(0, 0.3, tail[0]))
+	for x in [-1.0, 1.0]:
+		_box(kart, Vector3(0.14, 0.1, 1.5), black, Vector3(x * 0.92, 0.22, -0.05))
+		# Toma de aire lateral y espejo.
+		_box(kart, Vector3(0.1, 0.3, 0.6), black, Vector3(x * 0.95, 0.52, 0.45), Vector3(0, x * 0.12, 0))
+		_box(kart, Vector3(0.3, 0.14, 0.12), solid, Vector3(x * 0.86, 1.02, -0.4))
+	# Faros rasgados y pilotos traseros.
+	var lamp := _material(Color(0.78, 0.82, 0.86), 0.35)
+	var rear := _material(Color(0.55, 0.05, 0.04), 0.7)
+	for x in [-1.0, 1.0]:
+		_box(kart, Vector3(0.34, 0.05, 0.1), lamp, Vector3(x * second[5] * 0.82, second[4] - 0.02, second[0] - 0.02), Vector3(0.25, x * -0.35, x * 0.1))
+		_box(kart, Vector3(0.45, 0.07, 0.05), rear, Vector3(x * tail[1] * 0.55, tail[3] - 0.02, tail[0] + 0.03))
+		var pipe := CylinderMesh.new()
+		pipe.top_radius = 0.11
+		pipe.bottom_radius = 0.11
+		pipe.height = 0.3
+		_mesh(kart, pipe, chrome, Vector3(x * 0.25, 0.48, tail[0] + 0.08), along)
+	# Parabrisas, volante, asiento y arco de seguridad.
+	var glass := _material(Color(0.12, 0.2, 0.28, 0.55), 0.0, 0.6)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_box(kart, Vector3(0.95, 0.26, 0.04), glass, Vector3(0, 1.02, -0.47), Vector3(0.6, 0, 0))
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.15
+	ring.outer_radius = 0.22
+	_mesh(kart, ring, black, Vector3(0, 0.95, -0.15), Vector3(0.95, 0, 0))
+	_box(kart, Vector3(0.75, 0.8, 0.14), black, Vector3(0, 0.9, 0.72), Vector3(-0.15, 0, 0))
+	# Alerón trasero.
+	var wing: float = design["wing"]
+	_box(kart, Vector3(2.05, 0.07, 0.42), solid, Vector3(0, wing, 1.72), Vector3(-0.08, 0, 0))
+	for x in [-1.0, 1.0]:
+		_box(kart, Vector3(0.06, 0.28, 0.5), black, Vector3(x * 1.04, wing - 0.04, 1.72))
+		_box(kart, Vector3(0.08, wing - 0.75, 0.16), black, Vector3(x * 0.55, (wing + 0.75) * 0.5, 1.65))
 	var flames := Node3D.new()
 	var fire := _material(Color(0.8, 0.38, 0.12), 1.2)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
-	cone.bottom_radius = 0.16
-	cone.height = 0.9
-	for x in [-0.45, 0.45]:
-		_mesh(flames, cone, fire, Vector3(x, 0.75, 2.4), along)
+	cone.bottom_radius = 0.13
+	cone.height = 0.8
+	for x in [-0.25, 0.25]:
+		_mesh(flames, cone, fire, Vector3(x, 0.48, tail[0] + 0.6), along)
 	flames.visible = false
 	kart.add_child(flames)
 	kart.set_meta("flames", flames)
 	var driver: Node3D = load("res://assets/kaykit/%s.glb" % driver_name).instantiate()
-	driver.position = Vector3(0, 0.34, 0.3)
+	driver.position = Vector3(0, 0.22, 0.3)
 	driver.rotation.y = PI
 	driver.scale = Vector3.ONE * 1.1
 	kart.add_child(driver)
@@ -328,7 +356,6 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	var anim: AnimationPlayer = driver.find_child("AnimationPlayer", true, false)
 	anim.play("Sit_Chair_Idle")
 	drivers.append(driver)
-	_extras(kart, driver_name, paint, black, chrome)
 	var dust := CPUParticles3D.new()
 	dust.amount = 30
 	dust.lifetime = 0.55
@@ -347,7 +374,7 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	puff.rings = 4
 	puff.material = _material(Color(0.93, 0.9, 0.85), 0.2)
 	dust.mesh = puff
-	dust.position = Vector3(0, 0.3, 1.9)
+	dust.position = Vector3(0, 0.3, 2.1)
 	kart.add_child(dust)
 	return kart
 
@@ -358,18 +385,20 @@ func _wheel(kart: Node3D, at: Vector3, radius: float, width: float, black: Mater
 	var spin := Node3D.new()
 	pivot.add_child(spin)
 	var across := Vector3(0, 0, PI / 2)
-	var tire := TorusMesh.new()
-	tire.inner_radius = radius * 0.5
-	tire.outer_radius = radius
-	_mesh(spin, tire, black, Vector3.ZERO, across).scale = Vector3(1, width, 1)
-	var hub := CylinderMesh.new()
-	hub.top_radius = radius * 0.55
-	hub.bottom_radius = radius * 0.55
-	hub.height = 0.2 * width
-	_mesh(spin, hub, black, Vector3.ZERO, across)
-	# Radios: dejan ver que la rueda gira.
-	for k in 3:
-		_box(spin, Vector3(0.26 * width, radius * 1.05, 0.08), chrome, Vector3.ZERO, Vector3(PI * k / 3, 0, 0))
+	var tyre := _material(Color(0.04, 0.04, 0.045), 0.0, 0.0)
+	tyre.roughness = 0.9
+	for part in [[radius, width, tyre], [radius * 0.68, width + 0.02, chrome], [radius * 0.56, width + 0.04, black]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = part[0]
+		mesh.bottom_radius = part[0]
+		mesh.height = part[1]
+		mesh.radial_segments = 24
+		_mesh(spin, mesh, part[2], Vector3.ZERO, across)
+	for k in 5:
+		var spoke := Node3D.new()
+		spoke.rotation.x = TAU * k / 5
+		spin.add_child(spoke)
+		_box(spoke, Vector3(width + 0.07, radius * 0.6, 0.07), chrome, Vector3(0, radius * 0.3, 0))
 	return [pivot, spin, radius, at.z < 0]
 
 ## Ruedas que giran y doblan, y piloto que se inclina, según cómo se mueve el kart.
@@ -388,31 +417,8 @@ func _process(delta: float) -> void:
 		for wheel: Array in kart.get_meta("wheels"):
 			(wheel[1] as Node3D).rotate_x(-moved / wheel[2])
 			if wheel[3]:
-				(wheel[0] as Node3D).rotation.y = steer * 0.45
+				(wheel[0] as Node3D).rotation.y = steer * 0.35
 		drivers[i].rotation.z = steer * 0.16
-
-## Detalles propios del kart de cada piloto.
-func _extras(kart: Node3D, who: String, paint: Material, black: Material, chrome: Material) -> void:
-	match who:
-		"Knight":  # Alerón alto.
-			_box(kart, Vector3(2.2, 0.14, 0.55), paint, Vector3(0, 1.55, 1.45))
-			for x in [-0.8, 0.8]:
-				_box(kart, Vector3(0.14, 0.9, 0.2), chrome, Vector3(x, 1.1, 1.45))
-		"Rogue":  # Jaula de explorador y rueda de repuesto.
-			for x in [-0.65, 0.65]:
-				_capsule(kart, 0.08, 1.6, black, Vector3(x, 1.25, 1.15), Vector3.ZERO)
-			_capsule(kart, 0.08, 1.45, black, Vector3(0, 2.0, 1.15), Vector3(0, 0, PI / 2))
-			var spare := TorusMesh.new()
-			spare.inner_radius = 0.16
-			spare.outer_radius = 0.48
-			_mesh(kart, spare, black, Vector3(0, 0.9, 1.75), Vector3(PI / 2, 0, 0))
-		"Rogue_Hooded":  # Aletas laterales afiladas.
-			for x in [-1.0, 1.0]:
-				_box(kart, Vector3(0.1, 0.7, 1.1), paint, Vector3(x, 1.0, 1.2), Vector3(0.45, 0, x * -0.3))
-		"Barbarian":  # Escapes gruesos y defensa de hierro.
-			for x in [-0.55, 0.55]:
-				_capsule(kart, 0.2, 1.5, chrome, Vector3(x, 1.05, 1.45), Vector3(0.9, 0, 0))
-			_capsule(kart, 0.16, 2.3, black, Vector3(0, 0.45, -1.8), Vector3(0, 0, PI / 2))
 
 func _play(i: int, animation: String) -> void:
 	var anim: AnimationPlayer = drivers[i].find_child("AnimationPlayer", true, false)
@@ -461,7 +467,7 @@ func update_world(time: float) -> void:
 			height = maxf(sin(run * 2.6 + i * 1.6) - 0.75, 0.0) * 3.0 * minf(run, 1.0)
 		_place(i, u, lane, height, turn)
 		_play(i, animation)
-		drivers[i].position.y = 0.34 + hop
+		drivers[i].position.y = 0.22 + hop
 		karts[i].visible = true
 	var target: Vector3
 	var eye: Vector3
@@ -494,7 +500,7 @@ func showcase(time: float, index: int, centred := false) -> void:
 		karts[i].visible = i == index
 		_place(i, START, 0.0, 0.0, 0.0)
 		_play(i, "Sit_Chair_Idle")
-		drivers[i].position.y = 0.34
+		drivers[i].position.y = 0.22
 	var k := karts[index]
 	var angle := 0.65 + sin(time * 0.35) * 0.45
 	var far := 8.2 if centred else 6.4

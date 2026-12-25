@@ -71,7 +71,7 @@ func _build_header() -> void:
 	titles.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 14)
 	Ui.label(titles, "CUMBRE KART", 62).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.label(titles, "La copa del valle", 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var version := Ui.label(header, "Versión 0.6.0", 15, Ui.SOFT)
+	var version := Ui.label(header, "Versión 0.7.0", 15, Ui.SOFT)
 	version.position = Vector2(20, 18)
 
 func _build_main() -> void:
