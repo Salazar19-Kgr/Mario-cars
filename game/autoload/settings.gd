@@ -127,5 +127,9 @@ func apply() -> void:
 
 ## Aplica la calidad gráfica a una vista 3D.
 func apply_quality(viewport: Viewport) -> void:
-	viewport.scaling_3d_scale = [0.6, 0.8, 1.0][quality]
-	viewport.msaa_3d = Viewport.MSAA_2X if quality == 2 else Viewport.MSAA_DISABLED
+	# Resolución completa desde "media": es lo que más nitidez da.
+	viewport.scaling_3d_scale = [0.75, 1.0, 1.0][quality]
+	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][quality], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])

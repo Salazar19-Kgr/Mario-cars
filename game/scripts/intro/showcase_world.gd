@@ -17,6 +17,7 @@ var camera: Camera3D
 var rng := RandomNumberGenerator.new()
 var drivers: Array[Node3D] = []
 var sun: DirectionalLight3D
+var calm_materials: Dictionary = {}
 
 func _ready() -> void:
 	rng.seed = 2026
@@ -43,8 +44,8 @@ static func frame(u: float) -> Transform3D:
 func _material(color: Color, glow := 0.0, metal := 0.2) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.metallic = metal
-	m.roughness = 0.35
+	m.metallic = metal * 0.5
+	m.roughness = 0.62
 	if glow > 0.0:
 		m.emission_enabled = true
 		m.emission = color
@@ -67,9 +68,9 @@ func _box(parent: Node3D, size: Vector3, material: Material, pos: Vector3, rot :
 
 func _environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.27, 0.41, 0.56)
-	sky_mat.sky_horizon_color = Color(0.68, 0.74, 0.77)
-	sky_mat.ground_horizon_color = Color(0.68, 0.74, 0.77)
+	sky_mat.sky_top_color = Color(0.2, 0.32, 0.46)
+	sky_mat.sky_horizon_color = Color(0.55, 0.62, 0.66)
+	sky_mat.ground_horizon_color = Color(0.55, 0.62, 0.66)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -77,12 +78,16 @@ func _environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.83, 1.0)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.4
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.72
+	env.adjustment_saturation = 0.78
+	env.adjustment_contrast = 1.08
+	env.adjustment_brightness = 0.97
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.66, 0.72, 0.76)
-	env.fog_density = 0.0022
+	env.fog_light_color = Color(0.52, 0.59, 0.64)
+	env.fog_density = 0.0015
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -90,9 +95,15 @@ func _environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.85, 0.7, 0.0)
 	sun.light_color = Color(0.96, 0.94, 0.9)
-	sun.light_energy = 1.15
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 65.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.2
+	# Sin estos márgenes la sombra deja rayas sobre la pista.
+	sun.shadow_bias = 0.08
+	sun.shadow_normal_bias = 2.5
 	add_child(sun)
 
 func _ribbon(inner: float, outer: float, height: float, material: Material) -> void:
@@ -115,7 +126,7 @@ func _track() -> void:
 	var asphalt := _material(Color(0.24, 0.25, 0.28), 0.0, 0.0)
 	asphalt.roughness = 0.95
 	_ribbon(-half, half, 0.0, asphalt)
-	var white := _material(Color(0.82, 0.83, 0.82))
+	var white := _material(Color(0.68, 0.69, 0.68))
 	var red := Color(0.52, 0.14, 0.11)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -186,9 +197,9 @@ func _mountains() -> void:
 				var high := (a.y + b.y + c.y) / 3.0
 				var color := Color(0.3, 0.43, 0.24)
 				if high > 27.0:
-					color = Color(0.95, 0.97, 1.0)
+					color = Color(0.74, 0.77, 0.8)
 				elif high > 13.0:
-					color = Color(0.52, 0.4, 0.3)
+					color = Color(0.42, 0.33, 0.26)
 				elif high > 4.0:
 					color = Color(0.19, 0.33, 0.2)
 				st.set_normal((c - a).cross(b - a).normalized())
@@ -220,7 +231,8 @@ func _scenery() -> void:
 		prop.scale = Vector3.ONE * rng.randf_range(0.7, 0.95)
 		prop.rotation.y = rng.randi_range(0, 3) * PI / 2
 		add_child(prop)
-	var cloud := _material(Color(1, 1, 1), 0.35)
+		_calm(prop)
+	var cloud := _material(Color(0.72, 0.76, 0.8))
 	cloud.disable_fog = true
 	var puff := SphereMesh.new()
 	for i in 16:
@@ -229,6 +241,22 @@ func _scenery() -> void:
 		for j in 5:
 			var part := _mesh(self, puff, cloud, centre + Vector3((j - 2) * 7.0, rng.randf_range(-2, 2), rng.randf_range(-3, 3)))
 			part.scale = Vector3.ONE * (14.0 - absf(j - 2) * 3.0)
+
+## Apaga el turquesa de los árboles: verdes más naturales y mates.
+func _calm(node: Node) -> void:
+	if node is MeshInstance3D:
+		for s in node.mesh.get_surface_count():
+			var original: Material = node.mesh.surface_get_material(s)
+			if original is StandardMaterial3D:
+				if not calm_materials.has(original):
+					var m := original.duplicate() as StandardMaterial3D
+					m.albedo_color = original.albedo_color * Color(0.8, 0.72, 0.55)
+					m.roughness = 1.0
+					m.metallic = 0.0
+					calm_materials[original] = m
+				node.set_surface_override_material(s, calm_materials[original])
+	for child in node.get_children():
+		_calm(child)
 
 func _capsule(parent: Node3D, radius: float, length: float, material: Material, pos: Vector3, rot: Vector3) -> void:
 	var mesh := CapsuleMesh.new()
