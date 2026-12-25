@@ -24,3 +24,5 @@ El portal está en `website/`. Para verlo en el teléfono: `python -m http.serve
 3. `./build.sh nube` (compila EXE y APK en GitHub Actions)
 
 Más información en `documentation/`.
+
+Tipografía: Chakra Petch (SIL Open Font License, ver game/fonts/OFL.txt).

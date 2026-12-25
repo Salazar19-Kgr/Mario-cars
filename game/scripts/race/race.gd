@@ -152,18 +152,14 @@ func _build_overlay() -> void:
 	results_panel = _menu_panel("RESULTADOS", [["OTRA CARRERA", restart], ["MENÚ PRINCIPAL", to_menu]])
 
 func _menu_panel(title: String, entries: Array) -> Control:
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(PRESET_FULL_RECT)
-	centre.visible = false
-	centre.process_mode = PROCESS_MODE_ALWAYS
-	add_child(centre)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	centre.add_child(column)
-	Ui.label(column, title, 56)
+	var parts := Ui.panel(self, title)
 	for entry: Array in entries:
-		Ui.button(column, entry[0], entry[1])
-	return centre
+		Ui.button(parts[1], entry[0], entry[1], 320)
+	return parts[0]
+
+## Columna interior de un panel de cristal.
+func _column(panel: Control) -> VBoxContainer:
+	return panel.get_child(0).get_child(1).get_child(0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -180,7 +176,7 @@ func toggle_pause() -> void:
 	for engine in engines:
 		engine.stream_paused = pause_panel.visible
 	if pause_panel.visible:
-		(pause_panel.get_child(0).get_child(1) as Button).grab_focus()
+		(_column(pause_panel).get_child(1) as Button).grab_focus()
 
 func restart() -> void:
 	get_tree().reload_current_scene()
@@ -229,7 +225,7 @@ func standings() -> Array:
 	return slots
 
 func _show_results() -> void:
-	var column := results_panel.get_child(0)
+	var column := _column(results_panel)
 	var lines := PackedStringArray()
 	var places := standings()
 	for i in 4:
@@ -263,6 +259,7 @@ func _update_visuals(delta: float) -> void:
 		camera.look_at(kart.position + kart.forward() * 3.0 + Vector3(0, 1.2, 0))
 		huds[p].text = "J%d · %s\n%dº de 4   Vuelta %d/%d\n%.2f s   %d km/h%s" % [p + 1, NAMES[order[p]], places.find(p) + 1, kart.lap(), Kart.LAPS, elapsed, int(absf(kart.speed) * 3.6), "   TURBO" if kart.boost > 0.0 else ""]
 		engines[p].pitch_scale = 0.7 + absf(kart.speed) / 20.0
+	banner.visible = not pause_panel.visible and not results_panel.visible
 	if countdown > 0.4:
 		banner.text = str(clampi(int(ceil(countdown - 0.4)), 1, 3))
 	elif elapsed < 0.8:

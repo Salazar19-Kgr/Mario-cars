@@ -51,3 +51,8 @@ footer{padding:40px 20px 60px;text-align:center;font-size:.85rem;opacity:.7}
 h2,h3,.lead,.note,.pin>p,section>p,footer{text-shadow:0 2px 8px #06203ecc}
 .world,.pilot,.panel{background-color:#121f3399}
 .bar{background-color:#121f33b3}
+
+.shot{margin:0 0 16px;padding:8px;border-radius:18px}
+.shot img{display:block;width:100%;height:auto;border-radius:12px}
+.shot figcaption{padding:8px 4px 2px}
+.mine{outline:2px solid #e4e8ea;outline-offset:-2px}

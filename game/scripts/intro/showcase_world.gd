@@ -400,7 +400,7 @@ func update_world(time: float) -> void:
 			karts[i].visible = i == focus or karts[i].position.distance_to(eye) > 5.0
 
 ## Escaparate del menú: un solo piloto saludando y la cámara girando despacio.
-func showcase(time: float, index: int) -> void:
+func showcase(time: float, index: int, centred := false) -> void:
 	for i in 4:
 		karts[i].visible = i == index
 		_place(i, START, 0.0, 0.0, 0.0)
@@ -408,8 +408,13 @@ func showcase(time: float, index: int) -> void:
 		drivers[i].position.y = 0.34
 	var k := karts[index]
 	var angle := 0.65 + sin(time * 0.35) * 0.45
-	var eye := k.transform * Vector3(sin(angle) * 6.4, 2.3, -cos(angle) * 6.4)
+	var far := 8.2 if centred else 6.4
+	var eye := k.transform * Vector3(sin(angle) * far, 2.5 if centred else 2.3, -cos(angle) * far)
 	# Encuadra el kart a la derecha para dejar sitio a los botones.
 	var side := (k.position - eye).cross(Vector3.UP).normalized()
 	camera.fov = 55.0
-	camera.look_at_from_position(eye, k.transform * Vector3(0, 1.0, 0) - side * 2.0, Vector3.UP)
+	var aim := k.transform * Vector3(0, 1.0, 0) - side * 2.0
+	if centred:
+		# Kart en el centro, por encima de las tarjetas.
+		aim = k.transform * Vector3(0, 0.45, 0)
+	camera.look_at_from_position(eye, aim, Vector3.UP)

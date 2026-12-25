@@ -11,7 +11,7 @@
 <body data-env="valle">
 <canvas id="env" aria-hidden="true"></canvas>
 <header class="bar glass">
-  <a class="brand" href="#inicio"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-56 48-28V28L0 56-48 28V-28Z" fill="none" stroke="#9c3a30" stroke-width="7"/><path d="M-24-30h13v60h-13zM-6-3 16-30h15L4 2Z" fill="#eef6ff"/><path d="M-6 3 4-2 31 30H16Z" fill="#c9cfd4"/></svg>KRYTON PLATFORM</a>
+  <a class="brand" href="#inicio">KRYTON PLATFORM</a>
   <nav><a href="#circuitos">Circuitos</a><a href="#pilotos">Pilotos</a><a href="#descargar">Descargar</a></nav>
 </header>
 
@@ -66,20 +66,23 @@
 </section>
 
 <section id="estado">
-  <h2>Cómo va el juego</h2>
+  <h2>El juego por dentro</h2>
+  <figure class="shot glass"><img src="assets/carrera.jpg" width="1200" height="540" loading="lazy" alt="carrera con karts en la línea de salida"><figcaption>Carrera de la versión 0.4.0</figcaption></figure>
+  <figure class="shot glass"><img src="assets/menu.jpg" width="1200" height="540" loading="lazy" alt="menú principal con tarjetas"><figcaption>Menú principal</figcaption></figure>
   <div class="cards">
-    <div class="glass panel"><h3>Ya funciona (v0.2.0)</h3><ul><li>Cinemática de presentación en 3D con pilotos y montañas</li><li>Menú con selección de piloto y configuración</li><li>Compilación para Windows y Android</li></ul></div>
-    <div class="glass panel"><h3>En camino</h3><ul><li>Conducción, circuitos y poderes</li><li>Modo historia y garaje</li><li>Cuentas y multijugador</li></ul></div>
+    <div class="glass panel"><h3>Ya funciona</h3><ul><li>Carreras de 3 vueltas para 1 o 2 jugadores</li><li>Teclas y botones táctiles que puedes acomodar</li><li>Ajustes de gráficos, FPS y sonido</li></ul></div>
+    <div class="glass panel"><h3>En camino</h3><ul><li>Mejores gráficos, personajes, karts y mapas</li><li>Modo historia y poderes</li><li>Multijugador por internet</li></ul></div>
   </div>
 </section>
 
 <section id="descargar">
   <h2>Descargar</h2>
-  <div class="glass panel">
-    <p id="device">Detectando tu dispositivo…</p>
-    <a id="dl" class="btn" hidden></a>
-    <p class="note">Versión de prueba 0.2.0: solo presentación y menú, todavía sin carreras.</p>
+  <p id="device">Elige tu versión.</p>
+  <div class="cards">
+    <div class="glass panel" id="os-windows"><h3>PC con Windows</h3><p>Instalador .exe. Aquí pueden jugar dos personas con el teclado.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing-Setup.exe">Descargar para PC</a></div>
+    <div class="glass panel" id="os-android"><h3>Teléfono Android</h3><p>Archivo APK. Si tienes una versión anterior, desinstálala primero.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing.apk">Descargar para Android</a></div>
   </div>
+  <p class="note">Versión de prueba 0.4.0.</p>
 </section>
 </main>
 <footer>Una creación de KRYTON PLATFORM. Modelos 3D de KayKit y Kenney, de uso libre (CC0).</footer>

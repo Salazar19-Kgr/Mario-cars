@@ -2,16 +2,12 @@
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s) => document.querySelector(s);
 
-/* Descarga según el dispositivo: solo se ofrece el archivo que le sirve. */
-const RELEASE = "https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/";
+/* Se ofrecen las dos descargas y se marca la del dispositivo actual. */
 const ua = navigator.userAgent;
-const target = /Android/i.test(ua) ? ["Android", "KrytonKartRacing.apk", "Descargar para Android"]
-  : /Windows NT/i.test(ua) ? ["Windows", "KrytonKartRacing-Setup.exe", "Descargar para Windows"] : null;
-if (target) {
-  $("#device").textContent = "Estás en " + target[0] + ".";
-  Object.assign($("#dl"), { href: RELEASE + target[1], textContent: target[2], hidden: false });
-} else {
-  $("#device").textContent = "El juego solo está disponible para Windows y Android. Abre esta página desde uno de ellos.";
+const os = /Android/i.test(ua) ? "android" : /Windows NT/i.test(ua) ? "windows" : null;
+if (os) {
+  $("#os-" + os).classList.add("mine");
+  $("#device").textContent = "Marcamos la versión para tu dispositivo.";
 }
 
 /* Vídeo: sonido a petición y pausa fuera de pantalla. */

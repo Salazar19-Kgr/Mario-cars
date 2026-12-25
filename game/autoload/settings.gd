@@ -8,7 +8,11 @@ const DEFAULT_KEYS := {
 }
 const QUALITY_NAMES := ["BAJA", "MEDIA", "ALTA"]
 const FPS_OPTIONS := [30, 45, 60, 120]
-const TOUCH_NAMES := ["PEQUEÑOS", "NORMALES", "GRANDES"]
+## Botones táctiles: [distancia al borde lateral, distancia abajo, tamaño].
+const DEFAULT_LAYOUT := {
+	"left": [74.0, 82.0, 1.0], "right": [202.0, 82.0, 1.0], "accel": [74.0, 82.0, 1.0],
+	"brake": [202.0, 82.0, 1.0], "jump": [74.0, 210.0, 1.0], "drift": [202.0, 199.0, 1.0],
+}
 
 var path := "user://settings.cfg"
 var intro_seen := false
@@ -18,7 +22,8 @@ var vsync := true
 var volume := 0.8
 var quality := 1
 var max_fps := 60
-var touch_size := 1
+var touch_alpha := 1.0
+var layouts: Dictionary = {}
 var keys: Dictionary = DEFAULT_KEYS.duplicate()
 ## Elegidos en el menú para la próxima carrera.
 var players := 1
@@ -39,7 +44,14 @@ func load_settings() -> void:
 	quality = clampi(int(cfg.get_value("video", "quality", 1)), 0, 2)
 	max_fps = int(cfg.get_value("video", "max_fps", 60))
 	volume = clampf(float(cfg.get_value("audio", "volume", 0.8)), 0.0, 1.0)
-	touch_size = clampi(int(cfg.get_value("controls", "touch_size", 1)), 0, 2)
+	touch_alpha = clampf(float(cfg.get_value("touch", "alpha", 1.0)), 0.25, 1.0)
+	layouts = {}
+	for mode in [1, 2]:
+		for action: String in DEFAULT_LAYOUT:
+			var key := "%d_%s" % [mode, action]
+			var saved: Variant = cfg.get_value("touch", key, null)
+			if saved is Array and saved.size() == 3:
+				layouts[key] = saved.duplicate()
 	for action: String in DEFAULT_KEYS:
 		keys[action] = int(cfg.get_value("controls", action, DEFAULT_KEYS[action]))
 
@@ -52,10 +64,27 @@ func save_settings() -> Error:
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("audio", "volume", volume)
-	cfg.set_value("controls", "touch_size", touch_size)
+	cfg.set_value("touch", "alpha", touch_alpha)
+	for key: String in layouts:
+		cfg.set_value("touch", key, layouts[key])
 	for action: String in keys:
 		cfg.set_value("controls", action, keys[action])
 	return cfg.save(path)
+
+## Disposición de un botón para 1 o 2 jugadores; el array se puede modificar.
+func layout(mode: int, action: String) -> Array:
+	var key := "%d_%s" % [mode, action]
+	if not layouts.has(key):
+		var item: Array = DEFAULT_LAYOUT[action].duplicate()
+		if mode == 2:
+			for i in 3:
+				item[i] *= 0.82
+		layouts[key] = item
+	return layouts[key]
+
+func reset_layout(mode: int) -> void:
+	for action: String in DEFAULT_LAYOUT:
+		layouts.erase("%d_%s" % [mode, action])
 
 ## La introducción solo se omite si ya se vio completa al menos una vez.
 func should_skip_intro() -> bool:

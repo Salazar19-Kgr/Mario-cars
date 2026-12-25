@@ -55,6 +55,20 @@ func _run() -> void:
 	menu.back_button.pressed.emit()
 	check(menu.options.visible, "volver al menu")
 
+	menu._open_editor()
+	await process_frame
+	var pad = menu.get_node("TouchEditor").pad
+	pad.move_button("accel", Vector2(600, 300))
+	var moved: Array = settings.layout(1, "accel").duplicate()
+	check(pad.button_at(Vector2(600, 300)) == "accel", "se puede mover un boton tactil")
+	menu.get_node("TouchEditor")._resize(0.2)
+	menu.get_node("TouchEditor").close()
+	settings.layouts.clear()
+	settings.load_settings()
+	check(is_equal_approx(settings.layout(1, "accel")[0], moved[0]), "la posicion tactil se guarda")
+	settings.reset_layout(1)
+	check(settings.layout(1, "accel")[0] == 74.0, "restaurar botones tactiles")
+
 	menu.queue_free()
 	await process_frame
 	_test_controls(settings)
