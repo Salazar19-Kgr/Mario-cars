@@ -27,7 +27,7 @@ var layouts: Dictionary = {}
 var keys: Dictionary = DEFAULT_KEYS.duplicate()
 ## Elegidos en el menú para la próxima carrera.
 var players := 1
-var pilots := [0, 1]
+var pilots := [0, 1]  # Siempre distintos.
 
 func _ready() -> void:
 	load_settings()

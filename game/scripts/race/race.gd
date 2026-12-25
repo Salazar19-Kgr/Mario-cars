@@ -128,6 +128,17 @@ func _build_karts() -> void:
 		var kart := Kart.new()
 		kart.setup(track, -8 - 14 * (slot / 2), -2.2 if slot % 2 == 0 else 2.2, STATS[order[slot]])
 		karts.append(kart)
+		if slot < Settings.players:
+			# Marca flotante para reconocer a cada jugador.
+			var tag := Label3D.new()
+			tag.text = "J%d" % (slot + 1)
+			tag.font = Ui.BOLD
+			tag.font_size = 96
+			tag.pixel_size = 0.006
+			tag.outline_size = 24
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.position = Vector3(0, 3.6, 0)
+			world.karts[order[slot]].add_child(tag)
 	for p in Settings.players:
 		var engine := AudioStreamPlayer.new()
 		var stream: AudioStreamWAV = load("res://audio/engine.wav").duplicate()
@@ -243,6 +254,7 @@ func _update_visuals(delta: float) -> void:
 	for slot in 4:
 		var kart := karts[slot]
 		var model: Node3D = world.karts[order[slot]]
+		(model.get_meta("flames") as Node3D).visible = kart.boost > 0.0
 		var lean := 0.0
 		if kart.drifting:
 			lean = 0.3 * signf(angle_difference(atan2(-kart.velocity.x, -kart.velocity.z), kart.yaw))

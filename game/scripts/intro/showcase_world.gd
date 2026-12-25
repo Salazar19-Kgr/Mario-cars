@@ -17,6 +17,9 @@ var camera: Camera3D
 var rng := RandomNumberGenerator.new()
 var drivers: Array[Node3D] = []
 var sun: DirectionalLight3D
+var motion: Dictionary = {}
+## radio delantero, radio trasero, anchura
+const WHEELS := {"Knight": [0.42, 0.54, 1.5], "Rogue": [0.5, 0.55, 1.35], "Rogue_Hooded": [0.4, 0.5, 1.8], "Barbarian": [0.46, 0.64, 2.0]}
 var calm_materials: Dictionary = {}
 
 func _ready() -> void:
@@ -282,22 +285,40 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	wheel_ring.inner_radius = 0.2
 	wheel_ring.outer_radius = 0.29
 	_mesh(kart, wheel_ring, black, Vector3(0, 1.08, -0.62), Vector3(0.95, 0, 0))
+	# Cada kart tiene su propia medida de ruedas.
+	var size: Array = WHEELS[driver_name]
+	var wheels: Array = []
 	for x in [-1.18, 1.18]:
 		for z in [-1.05, 1.0]:
-			var radius := 0.52 if z > 0 else 0.42
-			var tire := TorusMesh.new()
-			tire.inner_radius = radius * 0.35
-			tire.outer_radius = radius
-			_mesh(kart, tire, black, Vector3(x, radius, z), across).scale = Vector3(1, 1.6, 1)
-			var hub := CylinderMesh.new()
-			hub.top_radius = radius * 0.45
-			hub.bottom_radius = radius * 0.45
-			hub.height = 0.46
-			_mesh(kart, hub, chrome, Vector3(x, radius, z), across)
+			wheels.append(_wheel(kart, Vector3(x, 0, z), size[0] if z < 0 else size[1], size[2], black, chrome))
+	kart.set_meta("wheels", wheels)
+	# Faros, pilotos traseros, parachoques y asiento.
+	var lamp := _material(Color(0.78, 0.8, 0.76), 0.15)
+	var rear := _material(Color(0.5, 0.08, 0.06), 0.3)
+	var ball := SphereMesh.new()
+	ball.radius = 0.12
+	ball.height = 0.24
+	for x in [-0.32, 0.32]:
+		_mesh(kart, ball, lamp, Vector3(x, 0.66, -1.66))
+		_mesh(kart, ball, rear, Vector3(x * 1.6, 0.56, 1.28))
+	_capsule(kart, 0.07, 1.7, chrome, Vector3(0, 0.34, -1.78), across)
+	_capsule(kart, 0.07, 1.5, chrome, Vector3(0, 0.42, 1.34), across)
+	_box(kart, Vector3(0.85, 0.16, 0.6), black, Vector3(0, 0.62, 0.55))
+	var flames := Node3D.new()
+	var fire := _material(Color(0.8, 0.38, 0.12), 1.2)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.16
+	cone.height = 0.9
+	for x in [-0.45, 0.45]:
+		_mesh(flames, cone, fire, Vector3(x, 0.75, 2.4), along)
+	flames.visible = false
+	kart.add_child(flames)
+	kart.set_meta("flames", flames)
 	var driver: Node3D = load("res://assets/kaykit/%s.glb" % driver_name).instantiate()
-	driver.position = Vector3(0, 0.34, 0.35)
+	driver.position = Vector3(0, 0.34, 0.3)
 	driver.rotation.y = PI
-	driver.scale = Vector3.ONE * 0.95
+	driver.scale = Vector3.ONE * 1.1
 	kart.add_child(driver)
 	# Los pilotos corren sin armas ni escudos.
 	for mesh in driver.find_children("*", "MeshInstance3D", true, false):
@@ -329,6 +350,46 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	dust.position = Vector3(0, 0.3, 1.9)
 	kart.add_child(dust)
 	return kart
+
+func _wheel(kart: Node3D, at: Vector3, radius: float, width: float, black: Material, chrome: Material) -> Array:
+	var pivot := Node3D.new()
+	pivot.position = at + Vector3(0, radius, 0)
+	kart.add_child(pivot)
+	var spin := Node3D.new()
+	pivot.add_child(spin)
+	var across := Vector3(0, 0, PI / 2)
+	var tire := TorusMesh.new()
+	tire.inner_radius = radius * 0.5
+	tire.outer_radius = radius
+	_mesh(spin, tire, black, Vector3.ZERO, across).scale = Vector3(1, width, 1)
+	var hub := CylinderMesh.new()
+	hub.top_radius = radius * 0.55
+	hub.bottom_radius = radius * 0.55
+	hub.height = 0.2 * width
+	_mesh(spin, hub, black, Vector3.ZERO, across)
+	# Radios: dejan ver que la rueda gira.
+	for k in 3:
+		_box(spin, Vector3(0.26 * width, radius * 1.05, 0.08), chrome, Vector3.ZERO, Vector3(PI * k / 3, 0, 0))
+	return [pivot, spin, radius, at.z < 0]
+
+## Ruedas que giran y doblan, y piloto que se inclina, según cómo se mueve el kart.
+func _process(delta: float) -> void:
+	for i in karts.size():
+		var kart := karts[i]
+		var yaw := kart.transform.basis.get_euler().y
+		var forward := -kart.transform.basis.z
+		var last: Array = motion.get(i, [kart.position, yaw, 0.0])
+		var moved: float = (kart.position - last[0]).dot(forward)
+		if absf(moved) > 4.0:  # Cambio de escena: no es movimiento.
+			moved = 0.0
+		var turn := clampf(angle_difference(last[1], yaw) / maxf(delta, 0.001) * 0.45, -1.0, 1.0)
+		var steer := lerpf(last[2], turn, 1.0 - exp(-8.0 * delta))
+		motion[i] = [kart.position, yaw, steer]
+		for wheel: Array in kart.get_meta("wheels"):
+			(wheel[1] as Node3D).rotate_x(-moved / wheel[2])
+			if wheel[3]:
+				(wheel[0] as Node3D).rotation.y = steer * 0.45
+		drivers[i].rotation.z = steer * 0.16
 
 ## Detalles propios del kart de cada piloto.
 func _extras(kart: Node3D, who: String, paint: Material, black: Material, chrome: Material) -> void:

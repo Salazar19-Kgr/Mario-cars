@@ -10,7 +10,7 @@ Sin recursos de Nintendo ni de otras franquicias.
 |---|---|
 | Intro animada con sonido, Enter / toque | Conducción, físicas y circuitos jugables |
 | Omitir intro (tras verla una vez) | Objetos, historia, garaje |
-| Menú con Configuración, Ver introducción y Salir | Supabase, multijugador, alojamiento de la web |
+| Menú con Configuración, Ver introducción y Salir | Alojamiento de la web |
 | Volumen y pantalla completa guardados | |
 
 ## Web

@@ -13,6 +13,10 @@ var time := 0.0
 var shown := 0
 var waiting := ""
 var choosing := 0
+## 0: solo elegir; 1 o 2: elegir y después correr.
+var pending := 0
+var pilots_title: Label
+var done_button: Button
 
 var world: World
 var header: Control
@@ -67,7 +71,7 @@ func _build_header() -> void:
 	titles.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 14)
 	Ui.label(titles, "CUMBRE KART", 62).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.label(titles, "La copa del valle", 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var version := Ui.label(header, "Versión 0.5.0", 15, Ui.SOFT)
+	var version := Ui.label(header, "Versión 0.6.0", 15, Ui.SOFT)
 	version.position = Vector2(20, 18)
 
 func _build_main() -> void:
@@ -76,8 +80,8 @@ func _build_main() -> void:
 	add_child(options)
 	options.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var row := _bottom_row(options, 24)
-	play_button = _card(row, "one", "1 JUGADOR", "Carrera a 3 vueltas", _race.bind(1))
-	_card(row, "two", "2 JUGADORES", "Pantalla dividida", _race.bind(2))
+	play_button = _card(row, "one", "1 JUGADOR", "Elige y corre", _choose.bind(1))
+	_card(row, "two", "2 JUGADORES", "Sin internet", _choose.bind(2))
 	_card(row, "story", "HISTORIA", "Próximamente", Callable()).disabled = true
 	pilot_card = _card(row, "pilot", "PILOTOS", "", _show_pilots.bind(true))
 	settings_button = _card(row, "gear", "AJUSTES", "Imagen y sonido", _show_settings.bind(true))
@@ -113,6 +117,9 @@ func _build_pilots() -> void:
 	pilots_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(pilots_panel)
 	pilots_panel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	pilots_title = Ui.label(pilots_panel, "", 28)
+	pilots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pilots_title.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 110)
 	var row := _bottom_row(pilots_panel, 100)
 	for i in 4:
 		var stats: Array = Race.STATS[i]
@@ -126,7 +133,7 @@ func _build_pilots() -> void:
 			choosing = p
 			shown = Settings.pilots[p]
 			_name_pilots()))
-	Ui.button(bar, "LISTO", _show_pilots.bind(false), 160)
+	done_button = Ui.button(bar, "LISTO", _confirm_pilots, 220)
 	_name_pilots()
 
 func _dots(value: float, low: float, high: float) -> String:
@@ -139,6 +146,9 @@ func _pick(index: int) -> void:
 		Settings.pilots[other] = Settings.pilots[choosing]
 	Settings.pilots[choosing] = index
 	shown = index
+	# Con dos jugadores, tras elegir J1 le toca a J2.
+	if pending == 2 and choosing == 0:
+		choosing = 1
 	_name_pilots()
 
 func _name_pilots() -> void:
@@ -148,6 +158,10 @@ func _name_pilots() -> void:
 		pilot_buttons[p].text = "%sJ%d: %s" % ["▶ " if p == choosing else "", p + 1, Race.NAMES[Settings.pilots[p]].to_upper()]
 	for i in driver_cards.size():
 		driver_cards[i].selected = Settings.pilots[choosing] == i
+	if pilots_title != null:
+		pilot_buttons[1].visible = pending != 1
+		pilots_title.text = "Jugador %d, elige tu personaje" % (choosing + 1)
+		done_button.text = "LISTO" if pending == 0 else "¡CORRER!"
 
 func _build_settings() -> void:
 	var parts := Ui.panel(self, "AJUSTES")
@@ -243,6 +257,17 @@ func _open_editor() -> void:
 		controls_card.grab_focus())
 	add_child(editor)
 
+func _choose(count: int) -> void:
+	_show_pilots(true)
+	pending = count
+	_name_pilots()
+
+func _confirm_pilots() -> void:
+	if pending > 0:
+		_race(pending)
+	else:
+		_show_pilots(false)
+
 func _race(count: int) -> void:
 	Settings.players = count
 	get_tree().change_scene_to_file("res://scenes/race.tscn")
@@ -286,6 +311,8 @@ func _show_pilots(show_panel: bool) -> void:
 	pilots_panel.visible = show_panel
 	options.visible = not show_panel
 	choosing = 0
+	pending = 0
+	header.visible = true
 	shown = Settings.pilots[0]
 	_name_pilots()
 	(driver_cards[shown] if show_panel else pilot_card).grab_focus()

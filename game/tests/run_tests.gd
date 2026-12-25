@@ -55,6 +55,12 @@ func _run() -> void:
 	menu.back_button.pressed.emit()
 	check(menu.options.visible, "volver al menu")
 
+	menu._choose(2)
+	menu._pick(2)
+	check(menu.choosing == 1 and settings.pilots[0] == 2, "despues de J1 elige J2")
+	menu._pick(2)
+	check(settings.pilots[0] != settings.pilots[1], "dos jugadores con personajes distintos")
+	menu._show_pilots(false)
 	menu._open_editor()
 	await process_frame
 	var pad = menu.get_node("TouchEditor").pad
