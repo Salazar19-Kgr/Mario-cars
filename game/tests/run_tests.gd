@@ -55,6 +55,77 @@ func _run() -> void:
 	menu.back_button.pressed.emit()
 	check(menu.options.visible, "volver al menu")
 
+	menu.queue_free()
+	await process_frame
+	_test_controls(settings)
+	_test_driving()
+	await _test_race(settings)
+	check(race_done, "la prueba de carrera llega hasta el final")
+
 	DirAccess.remove_absolute(settings.path)
 	print("Fallos: %d" % failures)
 	quit(1 if failures > 0 else 0)
+
+func _test_controls(settings: Node) -> void:
+	settings.reset_controls()
+	check(InputMap.has_action("p1_accel") and InputMap.has_action("p2_drift"), "acciones de dos jugadores")
+	check(settings.assign_key("p2_accel", KEY_W) == "p1_accel", "no permite teclas repetidas")
+	check(settings.assign_key("p1_accel", KEY_I) == "" and settings.keys["p1_accel"] == KEY_I, "reasignar tecla")
+	settings.save_settings()
+	settings.keys["p1_accel"] = KEY_W
+	settings.load_settings()
+	check(settings.keys["p1_accel"] == KEY_I, "las teclas se guardan")
+	settings.reset_controls()
+	check(settings.keys["p1_accel"] == KEY_W, "restaurar teclas")
+
+func _drive(kart, seconds: float, throttle: float, brake := 0.0, steer := 0.0, jump := false) -> void:
+	for i in int(seconds * 60):
+		kart.step(1.0 / 60.0, throttle, brake, steer, jump, false)
+
+func _test_driving() -> void:
+	var Track = load("res://scripts/race/track.gd")
+	var Kart = load("res://scripts/race/kart_physics.gd")
+	var track = Track.new()
+	var kart = Kart.new()
+	kart.setup(track, 0, 0.0, [25.0, 12.0, 2.0, 1.0])
+	_drive(kart, 1.0, 1.0)
+	check(kart.speed > 8.0, "acelera")
+	_drive(kart, 1.0, 0.0, 1.0)
+	check(kart.speed < 0.0, "frena y da marcha atras")
+	kart.speed = 0.0
+	kart.velocity = Vector3.ZERO
+	_drive(kart, 0.1, 0.0, 0.0, 0.0, true)
+	check(kart.position.y > 0.3, "salta")
+	_drive(kart, 2.0, 0.0)
+	check(kart.grounded(), "vuelve al suelo")
+	_drive(kart, 4.0, 1.0, 0.0, 1.0)
+	var offset: Vector3 = kart.position - track.points[kart.index]
+	check(Vector2(offset.x, offset.z).length() < Track.WALL + 0.8, "el muro lo mantiene en pista")
+
+var race_done := false
+
+func _test_race(settings: Node) -> void:
+	settings.players = 2
+	var race = load("res://scenes/race.tscn").instantiate()
+	root.add_child(race)
+	await process_frame
+	check(race.cameras.size() == 2, "pantalla dividida para dos")
+	race.countdown = 0.0
+	Input.action_press("p2_accel")
+	for i in 60:
+		race._physics_process(1.0 / 60.0)
+	check(race.karts[1].speed > 5.0 and race.karts[0].speed < 1.0, "cada jugador mueve solo su kart")
+	Input.action_release("p2_accel")
+	# El piloto automático da las tres vueltas a todos.
+	for i in 60 * 240:
+		for kart in race.karts:
+			if not kart.finished():
+				kart.step(1.0 / 60.0, 1.0 if kart.speed < 20.0 else 0.0, 0.0, kart.autopilot(0.0), false, false)
+		if race.karts.all(func(k) -> bool: return k.finished()):
+			break
+	check(race.karts.all(func(k) -> bool: return k.finished()), "se completan las tres vueltas")
+	race._physics_process(1.0 / 60.0)
+	check(race.results_panel.visible, "aparecen los resultados")
+	race.queue_free()
+	await process_frame
+	race_done = true

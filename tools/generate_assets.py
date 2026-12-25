@@ -64,6 +64,14 @@ def icon(size=512):
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
     (ROOT / "textures" / "icon.png").write_bytes(png)
 
+def engine():
+    # Bucle de 0,5 s: todas las frecuencias completan ciclos enteros.
+    buf = []
+    for i in range(RATE // 2):
+        t = i / RATE
+        buf.append(sum(math.sin(2 * math.pi * f * t) / n for n, f in enumerate((70, 140, 210, 280, 350), 1)) * (0.8 + 0.2 * math.sin(2 * math.pi * 28 * t)))
+    save_wav("engine.wav", buf)
+
 if __name__ == "__main__":
-    intro(); select(); icon()
+    intro(); select(); engine(); icon()
     print("Recursos generados en", ROOT)

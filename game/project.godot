@@ -2,7 +2,8 @@ config_version=5
 
 [application]
 config/name="CUMBRE KART"
-config/version="0.2.0"
+config/version="0.3.0"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://textures/icon.png"
 run/main_scene="res://scenes/boot.tscn"

@@ -1,11 +1,28 @@
 extends Node
-## Ajustes persistentes del jugador (user://settings.cfg).
+## Ajustes persistentes y controles de los dos jugadores (user://settings.cfg).
+
+const ACTIONS := ["accel", "brake", "left", "right", "jump", "drift"]
+const DEFAULT_KEYS := {
+	"p1_accel": KEY_W, "p1_brake": KEY_S, "p1_left": KEY_A, "p1_right": KEY_D, "p1_jump": KEY_SPACE, "p1_drift": KEY_SHIFT,
+	"p2_accel": KEY_UP, "p2_brake": KEY_DOWN, "p2_left": KEY_LEFT, "p2_right": KEY_RIGHT, "p2_jump": KEY_ENTER, "p2_drift": KEY_PERIOD,
+}
+const QUALITY_NAMES := ["BAJA", "MEDIA", "ALTA"]
+const FPS_OPTIONS := [30, 45, 60, 120]
+const TOUCH_NAMES := ["PEQUEÑOS", "NORMALES", "GRANDES"]
 
 var path := "user://settings.cfg"
 var intro_seen := false
 var skip_intro := false
 var fullscreen := false
+var vsync := true
 var volume := 0.8
+var quality := 1
+var max_fps := 60
+var touch_size := 1
+var keys: Dictionary = DEFAULT_KEYS.duplicate()
+## Elegidos en el menú para la próxima carrera.
+var players := 1
+var pilots := [0, 1]
 
 func _ready() -> void:
 	load_settings()
@@ -18,22 +35,68 @@ func load_settings() -> void:
 	intro_seen = bool(cfg.get_value("intro", "seen", false))
 	skip_intro = bool(cfg.get_value("intro", "skip", false))
 	fullscreen = bool(cfg.get_value("video", "fullscreen", false))
+	vsync = bool(cfg.get_value("video", "vsync", true))
+	quality = clampi(int(cfg.get_value("video", "quality", 1)), 0, 2)
+	max_fps = int(cfg.get_value("video", "max_fps", 60))
 	volume = clampf(float(cfg.get_value("audio", "volume", 0.8)), 0.0, 1.0)
+	touch_size = clampi(int(cfg.get_value("controls", "touch_size", 1)), 0, 2)
+	for action: String in DEFAULT_KEYS:
+		keys[action] = int(cfg.get_value("controls", action, DEFAULT_KEYS[action]))
 
 func save_settings() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("intro", "seen", intro_seen)
 	cfg.set_value("intro", "skip", skip_intro)
 	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "vsync", vsync)
+	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("audio", "volume", volume)
+	cfg.set_value("controls", "touch_size", touch_size)
+	for action: String in keys:
+		cfg.set_value("controls", action, keys[action])
 	return cfg.save(path)
 
 ## La introducción solo se omite si ya se vio completa al menos una vez.
 func should_skip_intro() -> bool:
 	return intro_seen and skip_intro
 
+## Asigna una tecla. Devuelve la acción que ya la usa, o "" si se pudo asignar.
+func assign_key(action: String, keycode: int) -> String:
+	if keycode == KEY_ESCAPE:
+		return "pausa"
+	for other: String in keys:
+		if other != action and keys[other] == keycode:
+			return other
+	keys[action] = keycode
+	apply_controls()
+	return ""
+
+func reset_controls() -> void:
+	keys = DEFAULT_KEYS.duplicate()
+	apply_controls()
+
+func apply_controls() -> void:
+	for action: String in keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		InputMap.action_erase_events(action)
+		var event := InputEventKey.new()
+		event.physical_keycode = keys[action]
+		InputMap.action_add_event(action, event)
+
 func apply() -> void:
+	apply_controls()
+	Engine.max_fps = max_fps
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	AudioServer.set_bus_mute(0, volume <= 0.0)
-	if OS.has_feature("pc") and DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	if OS.has_feature("pc"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+## Aplica la calidad gráfica a una vista 3D.
+func apply_quality(viewport: Viewport) -> void:
+	viewport.scaling_3d_scale = [0.6, 0.8, 1.0][quality]
+	viewport.msaa_3d = Viewport.MSAA_2X if quality == 2 else Viewport.MSAA_DISABLED

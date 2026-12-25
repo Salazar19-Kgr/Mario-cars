@@ -16,6 +16,7 @@ var karts: Array[Node3D] = []
 var camera: Camera3D
 var rng := RandomNumberGenerator.new()
 var drivers: Array[Node3D] = []
+var sun: DirectionalLight3D
 
 func _ready() -> void:
 	rng.seed = 2026
@@ -86,7 +87,7 @@ func _environment() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.85, 0.7, 0.0)
 	sun.light_color = Color(0.96, 0.94, 0.9)
 	sun.light_energy = 1.15
@@ -111,15 +112,31 @@ func _ribbon(inner: float, outer: float, height: float, material: Material) -> v
 
 func _track() -> void:
 	var half := WIDTH * 0.5
-	_ribbon(-half, half, 0.0, _material(Color(0.24, 0.25, 0.28), 0.0, 0.0))
-	var red := _material(Color(0.52, 0.14, 0.11))
+	var asphalt := _material(Color(0.24, 0.25, 0.28), 0.0, 0.0)
+	asphalt.roughness = 0.95
+	_ribbon(-half, half, 0.0, asphalt)
 	var white := _material(Color(0.82, 0.83, 0.82))
+	var red := Color(0.52, 0.14, 0.11)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 220:
-		var f := frame(TAU * i / 220)
+		var a := frame(TAU * i / 220)
+		var b := frame(TAU * (i + 1) / 220)
 		for side in [-1.0, 1.0]:
-			_box(self, Vector3(0.7, 0.16, 1.45), red if i % 2 == 0 else white, f * Vector3(side * (half + 0.3), 0.05, 0)).basis = f.basis
+			var inner: float = side * half
+			var outer: float = side * (half + 0.7)
+			var v := [a * Vector3(inner, 0.09, 0), a * Vector3(outer, 0.09, 0), b * Vector3(outer, 0.09, 0), b * Vector3(inner, 0.09, 0)]
+			for k in [0, 2, 1, 0, 3, 2]:
+				st.set_color(red if i % 2 == 0 else white.albedo_color)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v[k])
 		if i % 3 == 0:
-			_box(self, Vector3(0.2, 0.02, 1.6), white, f * Vector3(0, 0.03, 0)).basis = f.basis
+			_box(self, Vector3(0.2, 0.02, 1.6), white, a * Vector3(0, 0.03, 0)).basis = a.basis
+	var curb := StandardMaterial3D.new()
+	curb.vertex_color_use_as_albedo = true
+	curb.vertex_color_is_srgb = true
+	curb.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(self, st.commit(), curb, Vector3.ZERO)
 	for i in 4:
 		var f := frame(TAU * i / 4 + 0.25)
 		var arch := Node3D.new()
@@ -272,7 +289,8 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	dust.initial_velocity_min = 2.0
 	dust.initial_velocity_max = 4.0
 	dust.gravity = Vector3(0, 1.0, 0)
-	dust.scale_amount_min = 0.4
+	dust.scale_amount_min = 0.2
+	dust.scale_amount_max = 0.55
 	var puff := SphereMesh.new()
 	puff.radius = 0.2
 	puff.height = 0.4
