@@ -18,6 +18,9 @@ var rng := RandomNumberGenerator.new()
 var drivers: Array[Node3D] = []
 var sun: DirectionalLight3D
 var motion: Dictionary = {}
+var details: Array[Dictionary] = []
+var clock := 0.0
+const DriverDetail := preload("res://scripts/intro/driver_detail.gd")
 ## radio delantero, radio trasero, anchura
 const CarBody := preload("res://scripts/intro/car_body.gd")
 const WHEELS := {"Knight": [0.43, 0.49, 0.42], "Rogue": [0.44, 0.48, 0.38], "Rogue_Hooded": [0.4, 0.47, 0.44], "Barbarian": [0.46, 0.54, 0.5]}
@@ -324,8 +327,16 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.15
 	ring.outer_radius = 0.22
-	_mesh(kart, ring, black, Vector3(0, 0.95, -0.15), Vector3(0.95, 0, 0))
-	_box(kart, Vector3(0.75, 0.8, 0.14), black, Vector3(0, 0.9, 0.72), Vector3(-0.15, 0, 0))
+	var steering := Node3D.new()
+	steering.position = Vector3(0, 1.14, -0.05)
+	steering.rotation = Vector3(0.95, 0, 0)
+	kart.add_child(steering)
+	_mesh(steering, ring, black, Vector3.ZERO)
+	_box(steering, Vector3(0.32, 0.03, 0.05), chrome, Vector3.ZERO)
+	kart.set_meta("steering", steering)
+	# Columna de dirección.
+	_box(kart, Vector3(0.07, 0.07, 0.55), black, Vector3(0, 0.96, -0.25), Vector3(0.72, 0, 0))
+	_box(kart, Vector3(0.75, 0.8, 0.14), black, Vector3(0, 0.9, 0.62), Vector3(-0.12, 0, 0))
 	# Alerón trasero.
 	var wing: float = design["wing"]
 	_box(kart, Vector3(2.05, 0.07, 0.42), solid, Vector3(0, wing, 1.72), Vector3(-0.08, 0, 0))
@@ -344,7 +355,7 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	kart.add_child(flames)
 	kart.set_meta("flames", flames)
 	var driver: Node3D = load("res://assets/kaykit/%s.glb" % driver_name).instantiate()
-	driver.position = Vector3(0, 0.22, 0.3)
+	driver.position = Vector3(0, 0.22, -0.05)
 	driver.rotation.y = PI
 	driver.scale = Vector3.ONE * 1.1
 	kart.add_child(driver)
@@ -356,6 +367,7 @@ func _kart(color: Color, driver_name: String) -> Node3D:
 	var anim: AnimationPlayer = driver.find_child("AnimationPlayer", true, false)
 	anim.play("Sit_Chair_Idle")
 	drivers.append(driver)
+	details.append(DriverDetail.apply(driver, driver_name, preload("res://fonts/ChakraPetch-Bold.ttf")))
 	var dust := CPUParticles3D.new()
 	dust.amount = 30
 	dust.lifetime = 0.55
@@ -403,6 +415,7 @@ func _wheel(kart: Node3D, at: Vector3, radius: float, width: float, black: Mater
 
 ## Ruedas que giran y doblan, y piloto que se inclina, según cómo se mueve el kart.
 func _process(delta: float) -> void:
+	clock += delta
 	for i in karts.size():
 		var kart := karts[i]
 		var yaw := kart.transform.basis.get_euler().y
@@ -418,7 +431,18 @@ func _process(delta: float) -> void:
 			(wheel[1] as Node3D).rotate_x(-moved / wheel[2])
 			if wheel[3]:
 				(wheel[0] as Node3D).rotation.y = steer * 0.35
-		drivers[i].rotation.z = steer * 0.16
+		drivers[i].rotation.z = steer * 0.07
+		(kart.get_meta("steering") as Node3D).rotation = Vector3(0.95, 0, 0)
+		(kart.get_meta("steering") as Node3D).rotate_object_local(Vector3.UP, steer * 0.9)
+		var pose: SkeletonModifier3D = details[i]["pose"]
+		var anim: AnimationPlayer = drivers[i].find_child("AnimationPlayer", true, false)
+		# Las manos solo van al volante cuando está sentado.
+		pose.active = anim.current_animation == "Sit_Chair_Idle"
+		pose.steer = steer
+		# Parpadeo, cada uno a su ritmo.
+		var blink := fmod(clock + i * 1.3, 3.4) < 0.13
+		for eye: Node3D in details[i]["eyes"]:
+			eye.scale.y = 0.12 if blink else 1.0
 
 func _play(i: int, animation: String) -> void:
 	var anim: AnimationPlayer = drivers[i].find_child("AnimationPlayer", true, false)
@@ -495,7 +519,7 @@ func update_world(time: float) -> void:
 			karts[i].visible = i == focus or karts[i].position.distance_to(eye) > 5.0
 
 ## Escaparate del menú: un solo piloto saludando y la cámara girando despacio.
-func showcase(time: float, index: int, centred := false) -> void:
+func showcase(time: float, index: int, centred := false, portrait := false) -> void:
 	for i in 4:
 		karts[i].visible = i == index
 		_place(i, START, 0.0, 0.0, 0.0)
@@ -512,4 +536,9 @@ func showcase(time: float, index: int, centred := false) -> void:
 	if centred:
 		# Kart en el centro, por encima de las tarjetas.
 		aim = k.transform * Vector3(0, 0.45, 0)
+	if portrait:
+		# Primer plano de la cara del piloto, casi de frente.
+		var around := 0.35 + sin(time * 0.6) * 0.25
+		eye = k.transform * Vector3(sin(around) * 4.3, 2.35, -cos(around) * 4.3)
+		aim = k.transform * Vector3(0, 0.95, 0)
 	camera.look_at_from_position(eye, aim, Vector3.UP)

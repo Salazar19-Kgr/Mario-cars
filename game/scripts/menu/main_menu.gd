@@ -71,7 +71,7 @@ func _build_header() -> void:
 	titles.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 14)
 	Ui.label(titles, "CUMBRE KART", 62).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.label(titles, "La copa del valle", 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var version := Ui.label(header, "Versión 0.7.0", 15, Ui.SOFT)
+	var version := Ui.label(header, "Versión 0.8.0", 15, Ui.SOFT)
 	version.position = Vector2(20, 18)
 
 func _build_main() -> void:
@@ -119,7 +119,7 @@ func _build_pilots() -> void:
 	pilots_panel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	pilots_title = Ui.label(pilots_panel, "", 28)
 	pilots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pilots_title.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 110)
+	pilots_title.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 24)
 	var row := _bottom_row(pilots_panel, 100)
 	for i in 4:
 		var stats: Array = Race.STATS[i]
@@ -312,7 +312,8 @@ func _show_pilots(show_panel: bool) -> void:
 	options.visible = not show_panel
 	choosing = 0
 	pending = 0
-	header.visible = true
+	# El título se oculta para dejar ver la cara del piloto.
+	header.visible = not show_panel
 	shown = Settings.pilots[0]
 	_name_pilots()
 	(driver_cards[shown] if show_panel else pilot_card).grab_focus()
@@ -346,4 +347,4 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	time += delta
-	world.showcase(time, shown, true)
+	world.showcase(time, shown, true, pilots_panel.visible)
