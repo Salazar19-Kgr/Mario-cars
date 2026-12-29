@@ -1,4 +1,6 @@
 Unicode true
+Icon "icono.ico"
+UninstallIcon "icono.ico"
 Name "CUMBRE KART"
 OutFile "..\builds\windows\KrytonKartRacing-Setup.exe"
 InstallDir "$PROGRAMFILES64\KRYTON\Cumbre Kart"
@@ -20,7 +22,7 @@ Section "Juego"
   CreateShortcut "$SMPROGRAMS\KRYTON\CUMBRE KART.lnk" "$INSTDIR\KrytonKartRacing.exe"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "CUMBRE KART"
   WriteRegStr HKLM "${UNKEY}" "Publisher" "KRYTON PLATFORM"
-  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "0.8.0"
+  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "0.9.1"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
 SectionEnd
 

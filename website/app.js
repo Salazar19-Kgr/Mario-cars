@@ -26,16 +26,12 @@ document.querySelectorAll(".glass").forEach((el) => el.addEventListener("pointer
   el.style.setProperty("--x", e.clientX - r.left + "px");
   el.style.setProperty("--y", e.clientY - r.top + "px");
 }));
-document.querySelectorAll(".pilot").forEach((card) => card.addEventListener("click", () =>
-  card.setAttribute("aria-expanded", card.getAttribute("aria-expanded") !== "true")));
 
 /* Entorno animado en canvas: cambia con el circuito y acelera al hacer scroll. */
 const ENV = {
   valle:  { sky: ["#44688c", "#adbdc4"], far: "#6e5a4d", land: "#4c6b3d", cap: "#e4e8ea", dot: "#ffffff", shape: "peaks", fall: 0 },
   fuego:  { sky: ["#7d5446", "#c3a590"], far: "#6f3d31", land: "#8f6f4f", cap: "#8c5443", dot: "#ddd0c2", shape: "mesa",  fall: -0.4 },
   hielo:  { sky: ["#55728c", "#cfdae1"], far: "#718a9e", land: "#c3d0d8", cap: "#eef2f4", dot: "#ffffff", shape: "peaks", fall: 1 },
-  bosque: { sky: ["#3f6668", "#aec2b4"], far: "#2b4a34", land: "#36583a", cap: "#3a624a", dot: "#d5ddd0", shape: "pines", fall: -0.2 },
-  islas:  { sky: ["#3a5a80", "#a9bccb"], far: "#5f4a38", land: "#4e7145", cap: "#4e7145", dot: "#ffffff", shape: "isles", fall: 0 },
 };
 const canvas = $("#env"), ctx = canvas.getContext("2d");
 let W, H, dots = [], env = ENV.valle, dist = 0, boost = 0, last = 0, flash = 0;

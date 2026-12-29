@@ -4,7 +4,7 @@
 - **game/**: cliente Godot 4.4.1 (GDScript). Todo recurso del juego vive aquí (`res://`).
 - **backend/cloudflare/** (fase 11): Worker + un Durable Object por sala, WebSockets.
 - **backend/database/** (fase 10): migraciones SQL y políticas RLS de Supabase.
-- **website/** (fase 13): portal y descargas.
+- **website/**: portal y descargas, publicado en Cloudflare (Worker `mario-cars`, `wrangler.jsonc`).
 
 Las carpetas futuras se crean cuando tengan código.
 

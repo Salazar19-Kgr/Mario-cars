@@ -73,8 +73,15 @@ func _build_header() -> void:
 	titles.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 14)
 	Ui.label(titles, "CUMBRE KART", 62).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.label(titles, "La copa del valle · %s" % Maps.data()["name"], 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var version := Ui.label(header, "Versión 0.9.0", 15, Ui.SOFT)
+	var version := Ui.label(header, "Versión 0.9.1", 15, Ui.SOFT)
 	version.position = Vector2(20, 18)
+	var logo := TextureRect.new()
+	logo.texture = load("res://textures/icon.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.mouse_filter = MOUSE_FILTER_IGNORE
+	logo.position = Vector2(20, 44)
+	logo.size = Vector2(176, 176)
+	header.add_child(logo)
 
 func _build_main() -> void:
 	options = Control.new()

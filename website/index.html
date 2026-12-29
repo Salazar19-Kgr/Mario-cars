@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>CUMBRE KART</title>
-<meta name="claude:search" content="Portal de CUMBRE KART, un juego de karts en desarrollo entre montañas. Tiene cinemática, circuitos que cambian el ambiente al tocarlos, pilotos, historia y descargas. Estilo de aventura a pleno día con efectos de cristal líquido.">
+<meta name="description" content="Juego de carreras de karts con pilotos anime, tres mapas y poderes. Descarga para Android y Windows.">
+<link rel="icon" href="assets/icono.png">
+<meta property="og:image" content="assets/logo.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Sora:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -11,81 +13,79 @@
 <body data-env="valle">
 <canvas id="env" aria-hidden="true"></canvas>
 <header class="bar glass">
-  <a class="brand" href="#inicio">KRYTON PLATFORM</a>
+  <a class="brand" href="#inicio"><img src="assets/icono.png" alt="" width="34" height="34">KRYTON PLATFORM</a>
   <nav><a href="#circuitos">Circuitos</a><a href="#pilotos">Pilotos</a><a href="#descargar">Descargar</a></nav>
 </header>
 
 <main>
 <section id="inicio" class="hero">
+  <img class="logo" src="assets/logo.jpg" width="900" height="900" alt="Kart Racing">
+  <h1>CUMBRE KART</h1>
+  <p class="lead">Diez pilotos, diez superdeportivos, tres mapas y cajas con poderes.</p>
+  <a class="btn" href="#descargar">Descargar</a>
   <div class="screen">
     <video id="trailer" src="assets/trailer.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline></video>
     <button id="sound" class="glass">Activar sonido</button>
   </div>
-  <p class="note">Cinemática grabada en el motor del juego. Todavía no es jugabilidad.</p>
-  <h1>CUMBRE<br>KART</h1>
-  <p class="lead">Carreras de karts entre montañas, bosques y nieve, con héroes que no saben frenar.</p>
-  <a class="btn" href="#descargar">Ver descargas</a>
+  <p class="note">Cinemática grabada en el motor del juego.</p>
 </section>
 
 <section id="circuitos" class="rail">
   <div class="pin">
     <h2>Circuitos</h2>
-    <p>Baja para recorrerlos. Toca uno y el mundo cambia contigo. Son diseños en concepto.</p>
+    <p>Baja para recorrerlos. Toca uno y el fondo cambia contigo.</p>
     <div class="track" id="worlds">
-      <button class="world glass" data-env="valle" aria-pressed="true"><b>Valle de las Cumbres</b><span>La pista de la cinemática: pinos, carpas y montañas nevadas.</span></button>
-      <button class="world glass" data-env="fuego" aria-pressed="false"><b>Cañón Ardiente</b><span>Arena, rocas rojas y saltos largos.</span></button>
-      <button class="world glass" data-env="hielo" aria-pressed="false"><b>Paso Helado</b><span>Curvas de hielo donde derrapar es obligatorio.</span></button>
-      <button class="world glass" data-env="bosque" aria-pressed="false"><b>Bosque Profundo</b><span>Senderos estrechos entre árboles gigantes.</span></button>
-      <button class="world glass" data-env="islas" aria-pressed="false"><b>Islas del Cielo</b><span>Puentes entre islas y nada debajo.</span></button>
+      <button class="world glass" data-env="valle" aria-pressed="true"><b>Valle Verde</b><span>Bosque, lago, casas y montañas nevadas.</span></button>
+      <button class="world glass" data-env="fuego" aria-pressed="false"><b>Cañón Rojo</b><span>Arena, rocas rojas y cactus al atardecer.</span></button>
+      <button class="world glass" data-env="hielo" aria-pressed="false"><b>Cumbre Nevada</b><span>Pinos y curvas entre la nieve.</span></button>
     </div>
     <div class="progress"><i id="progress"></i></div>
   </div>
 </section>
 
 <section id="pilotos">
-  <h2>Pilotos</h2>
-  <p>Toca una tarjeta para ver sus estadísticas de diseño.</p>
+  <h2>Pilotos y carros</h2>
+  <p>Todos corren igual de rápido: gana quien conduce mejor y usa bien sus poderes.</p>
   <div class="cards">
-    <button class="pilot glass" style="--c:#a8423a" aria-expanded="false"><img src="assets/bruno.jpg" width="600" height="480" loading="lazy" alt="un caballero con armadura en su kart"><b>Bruno</b><span>Caballero del kart rojo. No se quita el casco.</span>
-      <dl><dt>Velocidad</dt><dd style="--v:0.95"></dd><dt>Aceleración</dt><dd style="--v:0.55"></dd><dt>Manejo</dt><dd style="--v:0.65"></dd></dl></button>
-    <button class="pilot glass" style="--c:#5f9a78" aria-expanded="false"><img src="assets/vera.jpg" width="600" height="480" loading="lazy" alt="una exploradora vestida de verde en su kart"><b>Vera</b><span>Exploradora que conoce todos los atajos.</span>
-      <dl><dt>Velocidad</dt><dd style="--v:0.75"></dd><dt>Aceleración</dt><dd style="--v:0.85"></dd><dt>Manejo</dt><dd style="--v:0.8"></dd></dl></button>
-    <button class="pilot glass" style="--c:#6f8fbc" aria-expanded="false"><img src="assets/sombra.jpg" width="600" height="480" loading="lazy" alt="un piloto encapuchado en su kart"><b>Sombra</b><span>Encapuchado silencioso. Nadie lo ve llegar.</span>
-      <dl><dt>Velocidad</dt><dd style="--v:0.7"></dd><dt>Aceleración</dt><dd style="--v:0.8"></dd><dt>Manejo</dt><dd style="--v:0.9"></dd></dl></button>
-    <button class="pilot glass" style="--c:#a9825f" aria-expanded="false"><img src="assets/tronco.jpg" width="600" height="480" loading="lazy" alt="un guerrero con piel de oso en su kart"><b>Tronco</b><span>Motor grande y poca paciencia.</span>
-      <dl><dt>Velocidad</dt><dd style="--v:0.9"></dd><dt>Aceleración</dt><dd style="--v:0.6"></dd><dt>Manejo</dt><dd style="--v:0.5"></dd></dl></button>
+    <div class="pilot glass" style="--c:#5b82d6"><img src="assets/ren.jpg" width="600" height="427" loading="lazy" alt="Ren en su superdeportivo"><b>Ren</b><span>Espada azul y capa de viajero.</span></div>
+    <div class="pilot glass" style="--c:#4fb37e"><img src="assets/luna.jpg" width="600" height="427" loading="lazy" alt="Luna en su superdeportivo"><b>Luna</b><span>Oídos de gato, magia del bosque.</span></div>
+    <div class="pilot glass" style="--c:#55c8e0"><img src="assets/vita.jpg" width="600" height="427" loading="lazy" alt="Vita en su superdeportivo"><b>Vita</b><span>Alas de cristal helado.</span></div>
+    <div class="pilot glass" style="--c:#e0524a"><img src="assets/shino.jpg" width="600" height="427" loading="lazy" alt="Shino en su superdeportivo"><b>Shino</b><span>Hoja roja, golpe certero.</span></div>
+    <div class="pilot glass" style="--c:#f0453a"><img src="assets/kael.jpg" width="600" height="427" loading="lazy" alt="Kaela en su superdeportivo"><b>Kaela</b><span>Cuernos negros, alas carmesí.</span></div>
+    <div class="pilot glass" style="--c:#9bbd55"><img src="assets/shibu.jpg" width="600" height="427" loading="lazy" alt="Shibu en su superdeportivo"><b>Shibu</b><span>Arquera del valle.</span></div>
+    <div class="pilot glass" style="--c:#d9c277"><img src="assets/fumi.jpg" width="600" height="427" loading="lazy" alt="Fumi en su superdeportivo"><b>Fumi</b><span>El príncipe sin reino.</span></div>
+    <div class="pilot glass" style="--c:#c9d4de"><img src="assets/victoria.jpg" width="600" height="427" loading="lazy" alt="Victoria en su superdeportivo"><b>Victoria</b><span>Hechicera de plata.</span></div>
+    <div class="pilot glass" style="--c:#3fb6b0"><img src="assets/vivi.jpg" width="600" height="427" loading="lazy" alt="Vivi en su superdeportivo"><b>Vivi</b><span>Bruja aprendiz, turbo maestro.</span></div>
+    <div class="pilot glass" style="--c:#e8853a"><img src="assets/aiko.jpg" width="600" height="427" loading="lazy" alt="Aiko en su superdeportivo"><b>Aiko</b><span>Aventurera de chaqueta roja.</span></div>
   </div>
 </section>
 
 <section id="historia">
-  <h2>La historia</h2>
+  <h2>Poderes</h2>
   <div class="glass panel">
-    <p>Cada invierno, la Copa de las Cumbres decide quién guarda la Campana del Deshielo. Si no suena a tiempo, la nieve no se va y el valle se queda sin cosecha.</p>
-    <p>Este año la campana desapareció. El Barón Escarcha promete devolverla solo a quien le gane en la última pista, y Bruno, Vera, Sombra y Tronco tendrán que dejar de discutir para llegar hasta allí.</p>
+    <p>Rompe las cajas de la pista para conseguir uno al azar: <b>turbo</b>, <b>escudo</b>, <b>cohete</b>, <b>aceite</b> o <b>rayo</b>.</p>
   </div>
 </section>
 
 <section id="estado">
   <h2>El juego por dentro</h2>
-  <figure class="shot glass"><img src="assets/carrera.jpg" width="1200" height="540" loading="lazy" alt="carrera con karts en la línea de salida"><figcaption>Dos jugadores en la versión 0.8.0</figcaption></figure>
-  <figure class="shot glass"><img src="assets/menu.jpg" width="1200" height="540" loading="lazy" alt="menú principal con tarjetas"><figcaption>Menú principal</figcaption></figure>
-  <div class="cards">
-    <div class="glass panel"><h3>Ya funciona</h3><ul><li>Carreras sin internet para 1 o 2 personas a la vez</li><li>Teclas y botones táctiles que puedes acomodar</li><li>Ajustes de gráficos, FPS y sonido</li></ul></div>
-    <div class="glass panel"><h3>En camino</h3><ul><li>Mejores gráficos, personajes, karts y mapas</li><li>Modo historia y poderes</li></ul></div>
-  </div>
+  <figure class="shot glass"><img src="assets/carrera.jpg" width="1200" height="675" loading="lazy" alt="carrera en Valle Verde"><figcaption>Valle Verde</figcaption></figure>
+  <figure class="shot glass"><img src="assets/canon.jpg" width="1200" height="675" loading="lazy" alt="carrera en Cañón Rojo"><figcaption>Cañón Rojo</figcaption></figure>
+  <figure class="shot glass"><img src="assets/nevada.jpg" width="1200" height="675" loading="lazy" alt="carrera en Cumbre Nevada"><figcaption>Cumbre Nevada</figcaption></figure>
+  <figure class="shot glass"><img src="assets/menu.jpg" width="1200" height="675" loading="lazy" alt="menú principal"><figcaption>Menú principal</figcaption></figure>
 </section>
 
 <section id="descargar">
   <h2>Descargar</h2>
   <p id="device">Elige tu versión.</p>
   <div class="cards">
-    <div class="glass panel" id="os-windows"><h3>PC con Windows</h3><p>Instalador .exe. Aquí pueden jugar dos personas con el teclado.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing-Setup.exe">Descargar para PC</a></div>
-    <div class="glass panel" id="os-android"><h3>Teléfono Android</h3><p>Archivo APK. Si tienes una versión anterior, desinstálala primero.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing.apk">Descargar para Android</a></div>
+    <div class="glass panel" id="os-windows"><h3>PC con Windows</h3><p>Instalador .exe de unos 190 MB. Aquí pueden jugar dos personas con el teclado.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing-Setup.exe">Descargar para PC</a></div>
+    <div class="glass panel" id="os-android"><h3>Teléfono Android</h3><p>Archivo APK de unos 430 MB, mejor con Wi-Fi. Si tienes una versión anterior, desinstálala primero.</p><a class="btn" href="https://github.com/Salazar19-Kgr/Mario-cars/releases/download/prueba/KrytonKartRacing.apk">Descargar para Android</a></div>
   </div>
-  <p class="note">Versión de prueba 0.8.0.</p>
+  <p class="note">Versión de prueba 0.9.1.</p>
 </section>
 </main>
-<footer>Una creación de KRYTON PLATFORM. Modelos 3D de KayKit y Kenney, de uso libre (CC0).</footer>
+<footer>Una creación de KRYTON PLATFORM. Pilotos creados con modelos VRoid. Carro basado en «Car Concept» de E. Chadwick / DGG (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), modificado.</footer>
 <script src="app.js"></script>
 </body>
 </html>

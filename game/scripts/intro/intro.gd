@@ -4,6 +4,7 @@ extends Control
 const World := preload("res://scripts/intro/showcase_world.gd")
 const Roster := preload("res://scripts/world/roster.gd")
 const NAVY := Color(0.07, 0.12, 0.2)
+const LOGO := preload("res://textures/logo.png")
 const PAPER := Color(0.93, 0.94, 0.94)
 const BRICK := Color(0.6, 0.17, 0.13)
 const PROMPT_AT := World.GO_AT + 2.0
@@ -103,7 +104,8 @@ func _draw_stage() -> void:
 		_text(word, Vector2(0, h * 0.5), maxi(size_now, 1), PAPER, NAVY, w)
 	if t >= World.GO_AT + 0.6:
 		var k := _pop((t - World.GO_AT - 0.6) / 0.6)
-		_text("CUMBRE KART", Vector2(0, h * 0.27 - (1.0 - k) * h * 0.45), 120, PAPER, NAVY, w)
+		var side := h * 0.52
+		stage.draw_texture_rect(LOGO, Rect2((w - side) * 0.5, h * 0.07 - (1.0 - k) * h * 0.7, side, side), false)
 	if t >= PROMPT_AT and not trailer:
 		var blink := 0.65 + 0.35 * sin((t - PROMPT_AT) * 4.0)
 		var prompt := "TOCA LA PANTALLA PARA CONTINUAR" if OS.has_feature("mobile") else "PRESIONA ENTER PARA CONTINUAR"
