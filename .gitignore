@@ -6,3 +6,10 @@ builds/
 *.keystore
 *.jks
 *.zip
+# Texturas que Godot extrae de los modelos al importar.
+game/assets/anime/*.png
+game/assets/anime/*.jpg
+game/assets/anime/*.import
+game/assets/car/*.png
+game/assets/car/*.jpg
+game/assets/car/*.import

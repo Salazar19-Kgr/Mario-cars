@@ -6,11 +6,20 @@ const Track := preload("res://scripts/race/track.gd")
 const Kart := preload("res://scripts/race/kart_physics.gd")
 const TouchPad := preload("res://scripts/race/touch_pad.gd")
 const Ui := preload("res://scripts/ui/ui.gd")
-const NAMES := ["Bruno", "Vera", "Sombra", "Tronco"]
-## velocidad, aceleración, manejo, peso
-const STATS := [[27.0, 11.0, 1.9, 1.2], [25.5, 13.0, 2.15, 1.0], [25.0, 12.5, 2.3, 0.9], [26.5, 11.5, 1.8, 1.4]]
+const Items := preload("res://scripts/race/items.gd")
+const Maps := preload("res://scripts/world/maps.gd")
+const Roster := preload("res://scripts/world/roster.gd")
+const B := preload("res://scripts/world/build.gd")
+const RACERS := 6
+## Todos corren igual: velocidad, aceleración, manejo, peso.
+const STATS := [26.5, 12.0, 2.05, 1.1]
 
-var track := Track.new()
+var track: Track
+var items: Items
+var box_nodes: Array[Node3D] = []
+var oil_nodes: Array[Node3D] = []
+var rocket_nodes: Array[Node3D] = []
+var clock := 0.0
 var world: World
 var karts: Array[Kart] = []
 var order: Array[int] = []
@@ -26,6 +35,10 @@ var results_panel: Control
 func _ready() -> void:
 	theme = Ui.theme()
 	set_anchors_preset(PRESET_FULL_RECT)
+	Maps.current = Settings.map
+	track = Track.new()
+	items = Items.new(track)
+	items.rng.randomize()
 	_build_views()
 	_build_karts()
 	_build_overlay()
@@ -55,6 +68,7 @@ func _build_views() -> void:
 			viewport.world_3d = first.find_world_3d()
 		var camera := Camera3D.new()
 		camera.fov = 72.0
+		camera.far = 1500.0
 		viewport.add_child(camera)
 		camera.make_current()
 		cameras.append(camera)
@@ -83,62 +97,66 @@ func container_overlay(container: SubViewportContainer) -> Control:
 	return layer
 
 func _build_track_extras() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.55, 0.57, 0.6)
-	for side in [-1.0, 1.0]:
-		for i in range(0, Track.SAMPLES, 4):
-			var a: Vector3 = track.points[i] + track.direction(i).cross(Vector3.UP) * side * (Track.WALL + 1.0)
-			var j := posmod(i + 4, Track.SAMPLES)
-			var b: Vector3 = track.points[j] + track.direction(j).cross(Vector3.UP) * side * (Track.WALL + 1.0)
-			_block(Vector3(0.18, 0.22, a.distance_to(b)), material, (a + b) * 0.5 + Vector3(0, 0.55, 0), b - a)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.45, 0.3, 0.18)
+	var wood := B.material(Color(0.95, 0.65, 0.08), 0.4, 0.4, 0.35)
 	for ramp: int in Kart.RAMPS:
-		var direction := track.direction(ramp)
-		var node := _block(Vector3(8.6, 0.2, 2.6), wood, track.points[ramp] + Vector3(0, 0.3, 0), direction)
+		var node := _block(Vector3(8.4, 0.2, 2.6), wood, track.points[ramp] + Vector3(0, 0.3, 0), track.direction(ramp))
 		node.rotate_object_local(Vector3.RIGHT, 0.24)
-	var white := StandardMaterial3D.new()
-	white.albedo_color = Color(0.9, 0.9, 0.9)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.05, 0.05, 0.06)
+	var white := B.material(Color(0.93, 0.93, 0.93))
+	var dark := B.material(Color(0.04, 0.04, 0.05))
 	for x in 12:
 		for z in 2:
 			var direction := track.direction(0)
-			var position_on_line := track.points[0] + direction.cross(Vector3.UP) * (x * 0.75 - 4.12) + direction * z * 0.75
-			_block(Vector3(0.75, 0.03, 0.75), white if (x + z) % 2 == 0 else dark, position_on_line + Vector3(0, 0.05, 0), direction)
+			var at := track.points[0] + direction.cross(Vector3.UP) * (x * 0.75 - 4.12) + direction * z * 0.75
+			_block(Vector3(0.75, 0.03, 0.75), white if (x + z) % 2 == 0 else dark, at + Vector3(0, 0.03, 0), direction)
+	var gift := B.material(Color(0.1, 0.75, 1.0, 0.82), 0.3, 0.1, 1.5)
+	var trim := B.material(Color(1.0, 0.82, 0.25), 0.8, 0.25, 0.6)
+	for box in items.boxes:
+		var node := Node3D.new()
+		node.position = box["position"] + Vector3(0, 1.1, 0)
+		node.scale = Vector3.ONE * 1.35
+		world.add_child(node)
+		B.box(node, Vector3.ONE * 1.1, gift, Vector3.ZERO)
+		for axis in [Vector3(1.16, 0.12, 0.12), Vector3(0.12, 1.16, 0.12), Vector3(0.12, 0.12, 1.16)]:
+			B.box(node, axis, trim, Vector3.ZERO)
+		var mark := Label3D.new()
+		mark.text = "?"
+		mark.font = Ui.BOLD
+		mark.font_size = 110
+		mark.pixel_size = 0.008
+		mark.outline_size = 28
+		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mark.no_depth_test = false
+		node.add_child(mark)
+		box_nodes.append(node)
 
 func _block(dimensions: Vector3, material: Material, at: Vector3, facing: Vector3) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = material
-	world.add_child(node)
+	var node := B.box(world, dimensions, material, at)
 	node.look_at_from_position(at, at + facing, Vector3.UP)
 	return node
 
 func _build_karts() -> void:
 	order = [Settings.pilots[0]]
 	if Settings.players == 2:
-		order.append(Settings.pilots[1] if Settings.pilots[1] != order[0] else (order[0] + 1) % 4)
-	for i in 4:
-		if not i in order:
-			order.append(i)
-	for slot in 4:
+		order.append(Settings.pilots[1])
+	var rivals := range(Roster.LIST.size()).filter(func(i: int) -> bool: return not i in order)
+	rivals.shuffle()
+	order.append_array(rivals.slice(0, RACERS - order.size()))
+	for slot in RACERS:
 		var kart := Kart.new()
-		kart.setup(track, -8 - 14 * (slot / 2), -2.2 if slot % 2 == 0 else 2.2, STATS[order[slot]])
+		kart.setup(track, -8 - 9 * (slot / 2), -2.2 if slot % 2 == 0 else 2.2, STATS)
 		karts.append(kart)
+		var model := world.kart(order[slot])
 		if slot < Settings.players:
 			# Marca flotante para reconocer a cada jugador.
 			var tag := Label3D.new()
 			tag.text = "J%d" % (slot + 1)
 			tag.font = Ui.BOLD
-			tag.font_size = 96
+			tag.font_size = 72
 			tag.pixel_size = 0.006
-			tag.outline_size = 24
+			tag.outline_size = 18
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			tag.position = Vector3(0, 3.6, 0)
-			world.karts[order[slot]].add_child(tag)
+			tag.position = Vector3(0, 3.0, 0)
+			model.add_child(tag)
 	for p in Settings.players:
 		var engine := AudioStreamPlayer.new()
 		var stream: AudioStreamWAV = load("res://audio/engine.wav").duplicate()
@@ -159,6 +177,7 @@ func _build_overlay() -> void:
 	var pause_button := Ui.button(self, "PAUSA", toggle_pause, 130)
 	pause_button.focus_mode = FOCUS_NONE
 	pause_button.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 10)
+	pause_button.grow_horizontal = GROW_DIRECTION_BEGIN
 	pause_panel = _menu_panel("PAUSA", [["CONTINUAR", toggle_pause], ["REINICIAR", restart], ["MENÚ PRINCIPAL", to_menu]])
 	results_panel = _menu_panel("RESULTADOS", [["OTRA CARRERA", restart], ["MENÚ PRINCIPAL", to_menu]])
 
@@ -202,22 +221,29 @@ func _physics_process(delta: float) -> void:
 		countdown -= delta
 		return
 	elapsed += delta
-	for slot in 4:
+	var places := standings()
+	items.update(delta, karts, places)
+	for slot in RACERS:
 		var kart := karts[slot]
 		var was_finished := kart.finished()
 		if slot < Settings.players and not was_finished:
 			var p := "p%d_" % (slot + 1)
 			kart.step(delta, Input.get_action_strength(p + "accel"), Input.get_action_strength(p + "brake"),
 				Input.get_axis(p + "right", p + "left"), Input.is_action_pressed(p + "jump"), Input.is_action_pressed(p + "drift"))
+			if Input.is_action_just_pressed(p + "item") and kart.item != "" and kart.spin <= 0.0:
+				items.use(slot, karts, places)
 		else:
 			# Rivales CPU, y jugadores que ya cruzaron la meta.
-			var steer := kart.autopilot(-2.0 + slot * 1.3)
-			var throttle := 0.86 + slot * 0.02 if kart.speed < kart.max_speed * (0.88 + slot * 0.02) else 0.0
+			var steer := kart.autopilot(-2.5 + slot)
+			var throttle := 0.9 + slot * 0.015 if kart.speed < kart.max_speed * (0.88 + slot * 0.018) else 0.0
+			# Los rivales usan su poder un momento después de recogerlo.
+			if kart.item != "" and kart.item_age > 1.0 + slot * 0.4 and not was_finished:
+				items.use(slot, karts, places)
 			kart.step(delta, 0.0 if was_finished else throttle, 1.0 if was_finished and kart.speed > 6.0 else 0.0, steer, false, false)
 		if not was_finished and kart.finished():
 			kart.finish_time = elapsed
-	for a in 4:
-		for b in range(a + 1, 4):
+	for a in RACERS:
+		for b in range(a + 1, RACERS):
 			karts[a].collide(karts[b])
 	if not results_panel.visible and range(Settings.players).all(func(p: int) -> bool: return karts[p].finished()):
 		_show_results()
@@ -226,7 +252,7 @@ func _process(delta: float) -> void:
 	_update_visuals(delta)
 
 func standings() -> Array:
-	var slots := [0, 1, 2, 3]
+	var slots := range(RACERS)
 	slots.sort_custom(func(a: int, b: int) -> bool:
 		var x := karts[a]
 		var y := karts[b]
@@ -239,9 +265,9 @@ func _show_results() -> void:
 	var column := _column(results_panel)
 	var lines := PackedStringArray()
 	var places := standings()
-	for i in 4:
+	for i in RACERS:
 		var slot: int = places[i]
-		var who: String = NAMES[order[slot]] + ("  (J%d)" % (slot + 1) if slot < Settings.players else "  (CPU)")
+		var who: String = Roster.LIST[order[slot]]["name"] + ("  (J%d)" % (slot + 1) if slot < Settings.players else "  (CPU)")
 		var time := "%.2f s" % karts[slot].finish_time if karts[slot].finish_time >= 0.0 else "en pista"
 		lines.append("%dº  %s   %s" % [i + 1, who, time])
 	var label := Ui.label(column, "\n".join(lines), 30)
@@ -251,25 +277,26 @@ func _show_results() -> void:
 
 func _update_visuals(delta: float) -> void:
 	var places := standings()
-	for slot in 4:
+	_update_items(delta)
+	for slot in RACERS:
 		var kart := karts[slot]
 		var model: Node3D = world.karts[order[slot]]
 		(model.get_meta("flames") as Node3D).visible = kart.boost > 0.0
 		var lean := 0.0
 		if kart.drifting:
 			lean = 0.3 * signf(angle_difference(atan2(-kart.velocity.x, -kart.velocity.z), kart.yaw))
-		model.transform = Transform3D(Basis(Vector3.UP, kart.yaw + lean), kart.position)
-		for child in model.get_children():
-			if child is CPUParticles3D:
-				child.emitting = absf(kart.speed) > 6.0 and kart.grounded()
-		world._play(order[slot], "Cheer" if kart.finished() else "Sit_Chair_Idle")
+		var whirl := kart.spin * TAU * 2.0 / 1.1 if kart.spin > 0.0 else 0.0
+		model.transform = Transform3D(Basis(Vector3.UP, kart.yaw + lean + whirl), kart.position)
+		(model.get_meta("shield") as Node3D).visible = kart.shield > 0.0
+		(model.get_meta("dust") as CPUParticles3D).emitting = absf(kart.speed) > 6.0 and kart.grounded()
+		world.celebrate(order[slot], kart.finished())
 	for p in Settings.players:
 		var kart := karts[p]
-		var goal := kart.position - kart.forward() * 7.5 + Vector3(0, 3.4, 0)
+		var goal := kart.position - kart.forward() * 7.2 + Vector3(0, 4.0, 0)
 		var camera := cameras[p]
 		camera.position = goal if delta >= 1.0 else camera.position.lerp(goal, 1.0 - exp(-9.0 * delta))
 		camera.look_at(kart.position + kart.forward() * 3.0 + Vector3(0, 1.2, 0))
-		huds[p].text = "J%d · %s\n%dº de 4   Vuelta %d/%d\n%.2f s   %d km/h%s" % [p + 1, NAMES[order[p]], places.find(p) + 1, kart.lap(), Kart.LAPS, elapsed, int(absf(kart.speed) * 3.6), "   TURBO" if kart.boost > 0.0 else ""]
+		huds[p].text = "J%d · %s\n%dº de %d   Vuelta %d/%d\n%.2f s   %d km/h%s%s" % [p + 1, Roster.LIST[order[p]]["name"], places.find(p) + 1, RACERS, kart.lap(), Kart.LAPS, elapsed, int(absf(kart.speed) * 3.6), "   TURBO" if kart.boost > 0.0 else "", "\nPODER: %s" % Items.NAMES[kart.item] if kart.item != "" else ""]
 		engines[p].pitch_scale = 0.7 + absf(kart.speed) / 20.0
 	banner.visible = not pause_panel.visible and not results_panel.visible
 	if countdown > 0.4:
@@ -278,3 +305,31 @@ func _update_visuals(delta: float) -> void:
 		banner.text = "¡YA!"
 	else:
 		banner.text = ""
+
+## Gira las cajas y dibuja manchas de aceite y cohetes.
+func _update_items(delta: float) -> void:
+	clock += delta
+	for i in box_nodes.size():
+		var node := box_nodes[i]
+		node.visible = items.boxes[i]["wait"] <= 0.0
+		node.rotation.y = clock * 1.6 + i
+		node.position.y = 1.1 + sin(clock * 3.0 + i) * 0.15
+	while oil_nodes.size() < items.oils.size():
+		var slick := Node3D.new()
+		world.add_child(slick)
+		B.cylinder(slick, 1.3, 1.3, 0.04, B.material(Color(0.02, 0.015, 0.01, 0.88), 0.8, 0.08), Vector3.ZERO, Vector3.ZERO, 24)
+		oil_nodes.append(slick)
+	for i in oil_nodes.size():
+		oil_nodes[i].visible = i < items.oils.size()
+		if i < items.oils.size():
+			oil_nodes[i].position = items.oils[i]["position"] + Vector3(0, 0.05, 0)
+	while rocket_nodes.size() < items.rockets.size():
+		var missile := Node3D.new()
+		world.add_child(missile)
+		B.sphere(missile, 0.4, B.material(Color(0.85, 0.08, 0.05), 0.5, 0.3, 0.8), Vector3.ZERO)
+		B.sphere(missile, 0.55, B.material(Color(1.0, 0.6, 0.1, 0.4), 0.0, 1.0, 2.0), Vector3.ZERO)
+		rocket_nodes.append(missile)
+	for i in rocket_nodes.size():
+		rocket_nodes[i].visible = i < items.rockets.size()
+		if i < items.rockets.size():
+			rocket_nodes[i].position = items.rockets[i]["position"]

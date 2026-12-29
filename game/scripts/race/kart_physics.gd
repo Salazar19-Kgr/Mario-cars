@@ -3,8 +3,8 @@ extends RefCounted
 
 const Track := preload("res://scripts/race/track.gd")
 const GRAVITY := 22.0
-const LAPS := 3
-const RAMPS := [110, 330]
+const LAPS := 2
+const RAMPS := [170, 520]
 
 var track: Track
 var position := Vector3.ZERO
@@ -18,6 +18,11 @@ var charge := 0.0
 var boost := 0.0
 var drifting := false
 var finish_time := -1.0
+var item := ""
+var item_age := 0.0
+var shield := 0.0
+var spin := 0.0
+var slow := 0.0
 
 var max_speed := 25.0
 var acceleration := 12.0
@@ -49,7 +54,30 @@ func finished() -> bool:
 func grounded() -> bool:
 	return position.y <= 0.001
 
+## Golpe de un cohete o de aceite; el escudo lo absorbe.
+func hit() -> void:
+	if shield > 0.0:
+		shield = 0.0
+		return
+	spin = 1.1
+	boost = 0.0
+	speed *= 0.3
+
+func shock() -> void:
+	if shield <= 0.0:
+		slow = 2.5
+
 func step(delta: float, throttle: float, brake: float, steer: float, jump: bool, drift: bool) -> void:
+	shield = maxf(shield - delta, 0.0)
+	slow = maxf(slow - delta, 0.0)
+	item_age += delta
+	if spin > 0.0:  # Trompo: sin control.
+		spin -= delta
+		throttle = 0.0
+		brake = 0.0
+		steer = 0.0
+		jump = false
+		drift = false
 	var on_ground := grounded()
 	if on_ground:
 		if throttle > 0.0:
@@ -69,7 +97,7 @@ func step(delta: float, throttle: float, brake: float, steer: float, jump: bool,
 			boost = minf(charge * 0.6, 1.2)
 		charge = 0.0
 	boost = maxf(boost - delta, 0.0)
-	var limit := max_speed * (1.3 if boost > 0.0 else 1.0)
+	var limit := max_speed * (1.3 if boost > 0.0 else 1.0) * (0.55 if slow > 0.0 else 1.0)
 	if boost > 0.0:
 		speed = minf(speed + 30.0 * delta, limit)
 	speed = clampf(speed, -8.0, maxf(limit, speed - 20.0 * delta))
@@ -126,7 +154,7 @@ func collide(other: RefCounted) -> void:
 
 ## Piloto automático para los rivales CPU: devuelve el giro.
 func autopilot(lane: float) -> float:
-	var ahead := posmod(index + 16, Track.SAMPLES)
+	var ahead := posmod(index + 14, Track.SAMPLES)
 	var goal := track.points[ahead] + track.direction(ahead).cross(Vector3.UP) * lane
 	var to := goal - position
 	return clampf(angle_difference(yaw, atan2(-to.x, -to.z)) * 2.5, -1.0, 1.0)

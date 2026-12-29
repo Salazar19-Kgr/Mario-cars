@@ -1,15 +1,15 @@
 extends RefCounted
 ## Muestreo del circuito: posición, sentido y recuperación del punto más cercano.
 
-const World := preload("res://scripts/intro/showcase_world.gd")
-const SAMPLES := 480
+const Maps := preload("res://scripts/world/maps.gd")
+const SAMPLES := 900
 const WALL := 5.2
 
 var points: Array[Vector3] = []
 
 func _init() -> void:
 	for i in SAMPLES:
-		points.append(World.point(TAU * i / SAMPLES))
+		points.append(Maps.point(TAU * i / SAMPLES))
 
 func direction(i: int) -> Vector3:
 	return (points[posmod(i + 1, SAMPLES)] - points[posmod(i, SAMPLES)]).normalized()

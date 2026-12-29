@@ -4,8 +4,8 @@ extends Control
 signal changed
 
 const LEFT_SIDE := ["left", "right"]
-const BASE := {"left": 58.0, "right": 58.0, "accel": 58.0, "brake": 49.0, "jump": 44.0, "drift": 44.0}
-const TEXT := {"left": "◀", "right": "▶", "accel": "GAS", "brake": "FRENO", "jump": "SALTO", "drift": "DERRAPE"}
+const BASE := {"left": 58.0, "right": 58.0, "accel": 58.0, "brake": 49.0, "jump": 44.0, "drift": 44.0, "item": 50.0}
+const TEXT := {"left": "◀", "right": "▶", "accel": "GAS", "brake": "FRENO", "jump": "SALTO", "drift": "DERRAPE", "item": "PODER"}
 
 var player := 1
 var mode := 0

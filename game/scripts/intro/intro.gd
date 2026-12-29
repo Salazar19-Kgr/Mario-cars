@@ -2,8 +2,7 @@ extends Control
 ## Presentación: marca, pilotos, cuenta regresiva y título. Todo depende de `t`.
 
 const World := preload("res://scripts/intro/showcase_world.gd")
-const NAMES := ["BRUNO", "VERA", "SOMBRA", "TRONCO"]
-const LINES := ["Caballero del kart rojo.", "Conoce todos los atajos.", "Nadie lo ve llegar.", "Motor grande, poca paciencia."]
+const Roster := preload("res://scripts/world/roster.gd")
 const NAVY := Color(0.07, 0.12, 0.2)
 const PAPER := Color(0.93, 0.94, 0.94)
 const BRICK := Color(0.6, 0.17, 0.13)
@@ -91,11 +90,12 @@ func _draw_stage() -> void:
 		var index := clampi(int((t - World.BRAND_END) / World.DRIVER_TIME), 0, 3)
 		var local := maxf(t - World.BRAND_END - index * World.DRIVER_TIME, 0.0)
 		var x := lerpf(-w * 0.6, 48.0, _pop(local / 0.4))
-		var color: Color = World.KART_COLORS[index]
+		var star: Dictionary = Roster.LIST[World.STARS[index]]
+		var color: Color = star["gem"]
 		stage.draw_colored_polygon(PackedVector2Array([Vector2(0, h * 0.71), Vector2(x + w * 0.46, h * 0.71), Vector2(x + w * 0.42, h * 0.91), Vector2(0, h * 0.91)]), Color(NAVY, 0.9))
 		stage.draw_rect(Rect2(0, h * 0.71, 18, h * 0.2), color)
-		_text(NAMES[index], Vector2(x, h * 0.81), 68, PAPER)
-		_text(LINES[index], Vector2(x, h * 0.875), 30, Color(0.68, 0.76, 0.84))
+		_text(str(star["name"]).to_upper(), Vector2(x, h * 0.81), 68, PAPER)
+		_text(star["line"], Vector2(x, h * 0.875), 30, Color(0.68, 0.76, 0.84))
 	if t >= World.COUNT_AT and t < World.GO_AT + 0.8:
 		var step := int((t - World.COUNT_AT) / 0.6)
 		var word: String = ["3", "2", "1", "¡YA!", "¡YA!"][mini(step, 4)]

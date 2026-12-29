@@ -5,7 +5,7 @@ signal closed
 
 const Ui := preload("res://scripts/ui/ui.gd")
 const TouchPad := preload("res://scripts/race/touch_pad.gd")
-const NAMES := {"left": "Izquierda", "right": "Derecha", "accel": "Gas", "brake": "Freno", "jump": "Salto", "drift": "Derrape"}
+const NAMES := {"left": "Izquierda", "right": "Derecha", "accel": "Gas", "brake": "Freno", "jump": "Salto", "drift": "Derrape", "item": "Poder"}
 
 var mode := 1
 var pad: TouchPad

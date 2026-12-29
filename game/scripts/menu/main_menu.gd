@@ -5,9 +5,9 @@ const World := preload("res://scripts/intro/showcase_world.gd")
 const Ui := preload("res://scripts/ui/ui.gd")
 const Card := preload("res://scripts/ui/card.gd")
 const TouchEditor := preload("res://scripts/ui/touch_editor.gd")
-const Race := preload("res://scripts/race/race.gd")
-const ACTION_NAMES := ["Acelerar", "Frenar / atrás", "Izquierda", "Derecha", "Saltar", "Derrapar"]
-const DRIVER_COLORS := [Color(0.45, 0.16, 0.13), Color(0.17, 0.34, 0.25), Color(0.17, 0.27, 0.42), Color(0.36, 0.26, 0.17)]
+const Maps := preload("res://scripts/world/maps.gd")
+const Roster := preload("res://scripts/world/roster.gd")
+const ACTION_NAMES := ["Acelerar", "Frenar / atrás", "Izquierda", "Derecha", "Saltar", "Derrapar", "Usar poder"]
 
 var time := 0.0
 var shown := 0
@@ -36,6 +36,7 @@ var driver_cards: Array[Button] = []
 var play_button: Button
 var pilot_card: Button
 var controls_card: Button
+var map_card: Card
 var quality_card: Button
 var fps_card: Button
 var volume_card: Button
@@ -47,6 +48,7 @@ var message: Label
 func _ready() -> void:
 	theme = Ui.theme()
 	Settings.apply_quality(get_viewport())
+	Maps.current = Settings.map
 	world = World.new()
 	add_child(world)
 	world.sun.shadow_enabled = Settings.quality > 0
@@ -70,8 +72,8 @@ func _build_header() -> void:
 	header.add_child(titles)
 	titles.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 14)
 	Ui.label(titles, "CUMBRE KART", 62).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.label(titles, "La copa del valle", 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var version := Ui.label(header, "Versión 0.8.0", 15, Ui.SOFT)
+	Ui.label(titles, "La copa del valle · %s" % Maps.data()["name"], 20, Ui.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var version := Ui.label(header, "Versión 0.9.0", 15, Ui.SOFT)
 	version.position = Vector2(20, 18)
 
 func _build_main() -> void:
@@ -82,7 +84,7 @@ func _build_main() -> void:
 	var row := _bottom_row(options, 24)
 	play_button = _card(row, "one", "1 JUGADOR", "Elige y corre", _choose.bind(1))
 	_card(row, "two", "2 JUGADORES", "Sin internet", _choose.bind(2))
-	_card(row, "story", "HISTORIA", "Próximamente", Callable()).disabled = true
+	map_card = _card(row, "story", "PISTA", Maps.data()["name"], _next_map)
 	pilot_card = _card(row, "pilot", "PILOTOS", "", _show_pilots.bind(true))
 	settings_button = _card(row, "gear", "AJUSTES", "Imagen y sonido", _show_settings.bind(true))
 	controls_card = _card(row, "controls", "CONTROLES", "Botones y teclas", _open_controls)
@@ -104,12 +106,17 @@ func _bottom_row(parent: Control, margin: int) -> HBoxContainer:
 	row.grow_vertical = GROW_DIRECTION_BEGIN
 	return row
 
-func _card(parent: Control, icon: String, title: String, detail: String, action: Callable, side := Vector2(190, 180)) -> Card:
+func _card(parent: Control, icon: String, title: String, detail: String, action: Callable, side := Vector2(170, 180)) -> Card:
 	var card := Card.new(icon, title, detail, side)
 	if action.is_valid():
 		card.pressed.connect(action)
 	parent.add_child(card)
 	return card
+
+func _next_map() -> void:
+	Settings.map = (Settings.map + 1) % Maps.LIST.size()
+	Settings.save_settings()
+	get_tree().reload_current_scene()
 
 func _build_pilots() -> void:
 	pilots_panel = Control.new()
@@ -118,16 +125,19 @@ func _build_pilots() -> void:
 	add_child(pilots_panel)
 	pilots_panel.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	pilots_title = Ui.label(pilots_panel, "", 28)
-	pilots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pilots_title.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 24)
-	var row := _bottom_row(pilots_panel, 100)
-	for i in 4:
-		var stats: Array = Race.STATS[i]
-		var detail := "Velocidad %s\nAceleración %s\nManejo %s" % [_dots(stats[0], 24.5, 27.0), _dots(stats[1], 10.5, 13.0), _dots(stats[2], 1.7, 2.3)]
-		var card := _card(row, "", Race.NAMES[i].to_upper(), detail, _pick.bind(i), Vector2(220, 150))
-		card.accent = DRIVER_COLORS[i]
+	pilots_title.set_anchors_and_offsets_preset(PRESET_TOP_LEFT, PRESET_MODE_MINSIZE, 24)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	pilots_panel.add_child(grid)
+	grid.position = Vector2(24, 80)
+	for i in Roster.LIST.size():
+		var card := _card(grid, "", str(Roster.LIST[i]["name"]).to_upper(), Roster.LIST[i]["line"], _pick.bind(i), Vector2(250, 96))
+		card.accent = (Roster.LIST[i]["car"]["paint"] as Color).lerp(Roster.LIST[i]["gem"], 0.25)
 		driver_cards.append(card)
 	var bar := _bottom_row(pilots_panel, 24)
+	bar.alignment = BoxContainer.ALIGNMENT_END
 	for p in 2:
 		pilot_buttons.append(Ui.button(bar, "", func() -> void:
 			choosing = p
@@ -135,10 +145,6 @@ func _build_pilots() -> void:
 			_name_pilots()))
 	done_button = Ui.button(bar, "LISTO", _confirm_pilots, 220)
 	_name_pilots()
-
-func _dots(value: float, low: float, high: float) -> String:
-	var n := clampi(roundi(remap(value, low, high, 1, 5)), 1, 5)
-	return "●".repeat(n) + "○".repeat(5 - n)
 
 func _pick(index: int) -> void:
 	var other := 1 - choosing
@@ -149,13 +155,14 @@ func _pick(index: int) -> void:
 	# Con dos jugadores, tras elegir J1 le toca a J2.
 	if pending == 2 and choosing == 0:
 		choosing = 1
+	Settings.save_settings()
 	_name_pilots()
 
 func _name_pilots() -> void:
 	if pilot_card != null:
-		pilot_card.detail_label.text = "%s y %s" % [Race.NAMES[Settings.pilots[0]], Race.NAMES[Settings.pilots[1]]]
+		pilot_card.detail_label.text = "%s y %s" % [Roster.LIST[Settings.pilots[0]]["name"], Roster.LIST[Settings.pilots[1]]["name"]]
 	for p in pilot_buttons.size():
-		pilot_buttons[p].text = "%sJ%d: %s" % ["▶ " if p == choosing else "", p + 1, Race.NAMES[Settings.pilots[p]].to_upper()]
+		pilot_buttons[p].text = "%sJ%d: %s" % ["▶ " if p == choosing else "", p + 1, str(Roster.LIST[Settings.pilots[p]]["name"]).to_upper()]
 	for i in driver_cards.size():
 		driver_cards[i].selected = Settings.pilots[choosing] == i
 	if pilots_title != null:
@@ -195,6 +202,7 @@ func _build_settings() -> void:
 		Settings.volume = value
 		_store())
 	column.add_child(volume_slider)
+	Ui.label(column, "Carro: \"Car Concept\" de E. Chadwick / DGG (CC BY 4.0), modificado · Personajes VRoid", 14, Ui.SOFT)
 	back_button = Ui.button(column, "VOLVER", _show_settings.bind(false))
 	_name_settings()
 

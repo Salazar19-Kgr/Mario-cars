@@ -124,6 +124,35 @@ func _test_driving() -> void:
 
 var race_done := false
 
+func _test_items(race: Node) -> void:
+	var kart = race.karts[0]
+	kart.item = "turbo"
+	race.items.use(0, race.karts, race.standings())
+	check(kart.boost > 1.0 and kart.item == "", "el turbo se usa una vez")
+	kart.item = "shield"
+	race.items.use(0, race.karts, race.standings())
+	kart.hit()
+	check(kart.spin <= 0.0, "el escudo absorbe un golpe")
+	kart.hit()
+	check(kart.spin > 0.0, "sin escudo hay trompo")
+	kart.spin = 0.0
+	race.items.boxes[0]["wait"] = 0.0
+	kart.position = race.items.boxes[0]["position"]
+	race.items.update(0.1, race.karts, race.standings())
+	check(kart.item != "", "la caja entrega un poder")
+	var places: Array = race.standings()
+	var last: int = places[-1]
+	race.karts[last].item = "rocket"
+	race.items.use(last, race.karts, places)
+	var target = race.karts[places[-2]]
+	for i in 400:
+		race.items.update(1.0 / 60.0, race.karts, places)
+	check(race.items.rockets.is_empty() and target.spin > 0.0, "el cohete alcanza al de delante")
+	for k in race.karts:
+		k.spin = 0.0
+		k.item = ""
+		k.boost = 0.0
+
 func _test_race(settings: Node) -> void:
 	settings.players = 2
 	var race = load("res://scenes/race.tscn").instantiate()
@@ -136,14 +165,15 @@ func _test_race(settings: Node) -> void:
 		race._physics_process(1.0 / 60.0)
 	check(race.karts[1].speed > 5.0 and race.karts[0].speed < 1.0, "cada jugador mueve solo su kart")
 	Input.action_release("p2_accel")
-	# El piloto automático da las tres vueltas a todos.
+	_test_items(race)
+	# El piloto automático da las vueltas a todos.
 	for i in 60 * 240:
 		for kart in race.karts:
 			if not kart.finished():
 				kart.step(1.0 / 60.0, 1.0 if kart.speed < 20.0 else 0.0, 0.0, kart.autopilot(0.0), false, false)
 		if race.karts.all(func(k) -> bool: return k.finished()):
 			break
-	check(race.karts.all(func(k) -> bool: return k.finished()), "se completan las tres vueltas")
+	check(race.karts.all(func(k) -> bool: return k.finished()), "se completan las vueltas")
 	race._physics_process(1.0 / 60.0)
 	check(race.results_panel.visible, "aparecen los resultados")
 	race.queue_free()
