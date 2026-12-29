@@ -16,7 +16,7 @@ var mode_button: Button
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.05, 0.08, 0.6)
+	shade.color = Color.BLACK
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	view = Control.new()
