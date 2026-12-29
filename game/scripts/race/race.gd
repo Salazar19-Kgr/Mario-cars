@@ -25,12 +25,16 @@ var karts: Array[Kart] = []
 var order: Array[int] = []
 var cameras: Array[Camera3D] = []
 var huds: Array[Label] = []
-var engines: Array[AudioStreamPlayer] = []
+var engines: Array[Dictionary] = []
 var countdown := 3.4
 var elapsed := 0.0
 var banner: Label
 var pause_panel: Control
 var results_panel: Control
+## Segundos que quedan para pasar solo a la siguiente pista.
+var next_in := 0.0
+var next_label: Label
+const NEXT_WAIT := 10.0
 
 func _ready() -> void:
 	theme = Ui.theme()
@@ -158,15 +162,41 @@ func _build_karts() -> void:
 			tag.position = Vector3(0, 3.0, 0)
 			model.add_child(tag)
 	for p in Settings.players:
-		var engine := AudioStreamPlayer.new()
-		var stream: AudioStreamWAV = load("res://audio/engine.wav").duplicate()
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = stream.data.size() / 2
-		engine.stream = stream
-		engine.volume_db = -14.0
-		add_child(engine)
-		engine.play()
+		var engine := {"start": _sound("engine_start", false, -6.0), "idle": _sound("engine_idle", true, -9.0),
+			"drive": _sound("engine_drive", true, -60.0), "pitch": 1.0, "mix": 0.0}
+		(engine["idle"] as AudioStreamPlayer).volume_db = -60.0
 		engines.append(engine)
+
+func _sound(file: String, looping: bool, volume: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	var stream: AudioStreamWAV = load("res://audio/%s.wav" % file).duplicate()
+	if looping:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+	player.stream = stream
+	player.volume_db = volume
+	add_child(player)
+	player.play()
+	return player
+
+## Arranque, ralentí y marcha: el tono sube con cada cambio y cae al pasar de marcha.
+func _update_engine(p: int, delta: float) -> void:
+	var engine: Dictionary = engines[p]
+	var kart := karts[p]
+	var ratio := clampf(absf(kart.speed) / kart.max_speed, 0.0, 1.25)
+	var gear := mini(int(ratio * 5.0), 4)
+	var revs := clampf(ratio * 5.0 - gear, 0.0, 1.0)
+	var pitch := 0.55 + gear * 0.11 + revs * 0.45 + (0.18 if kart.boost > 0.0 else 0.0)
+	# Durante el arranque suena solo la grabación de encendido.
+	var running := clampf((3.4 - countdown - 1.9) / 0.6, 0.0, 1.0) if countdown > 0.0 else 1.0
+	engine["pitch"] = lerpf(engine["pitch"], pitch, 1.0 - exp(-12.0 * delta))
+	engine["mix"] = lerpf(engine["mix"], smoothstep(0.5, 6.0, absf(kart.speed)), 1.0 - exp(-8.0 * delta))
+	var idle: AudioStreamPlayer = engine["idle"]
+	var drive: AudioStreamPlayer = engine["drive"]
+	idle.volume_db = linear_to_db(maxf(0.35 * running * (1.0 - engine["mix"]), 0.001))
+	drive.volume_db = linear_to_db(maxf(0.32 * running * engine["mix"], 0.001))
+	idle.pitch_scale = 1.0 + 0.4 * ratio
+	drive.pitch_scale = engine["pitch"]
 
 func _build_overlay() -> void:
 	banner = Ui.label(self, "", 150)
@@ -179,7 +209,7 @@ func _build_overlay() -> void:
 	pause_button.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 10)
 	pause_button.grow_horizontal = GROW_DIRECTION_BEGIN
 	pause_panel = _menu_panel("PAUSA", [["CONTINUAR", toggle_pause], ["REINICIAR", restart], ["MENÚ PRINCIPAL", to_menu]])
-	results_panel = _menu_panel("RESULTADOS", [["OTRA CARRERA", restart], ["MENÚ PRINCIPAL", to_menu]])
+	results_panel = _menu_panel("RESULTADOS", [["SIGUIENTE PISTA", next_race], ["REPETIR PISTA", restart], ["MENÚ PRINCIPAL", to_menu]])
 
 func _menu_panel(title: String, entries: Array) -> Control:
 	var parts := Ui.panel(self, title)
@@ -204,9 +234,20 @@ func toggle_pause() -> void:
 		return
 	pause_panel.visible = not pause_panel.visible
 	for engine in engines:
-		engine.stream_paused = pause_panel.visible
+		for key in ["start", "idle", "drive"]:
+			(engine[key] as AudioStreamPlayer).stream_paused = pause_panel.visible
 	if pause_panel.visible:
 		(_column(pause_panel).get_child(1) as Button).grab_focus()
+
+func next_map() -> int:
+	return (Maps.current + 1) % Maps.LIST.size()
+
+## Encadena la carrera en la pista siguiente, sin pasar por el menú.
+func next_race() -> void:
+	next_in = 0.0
+	Settings.map = next_map()
+	Settings.save_settings()
+	get_tree().reload_current_scene()
 
 func restart() -> void:
 	get_tree().reload_current_scene()
@@ -250,6 +291,12 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_visuals(delta)
+	if next_in > 0.0:
+		next_in -= delta
+		if next_in > 0.0:
+			_name_next()
+		else:
+			next_race()
 
 func standings() -> Array:
 	var slots := range(RACERS)
@@ -272,8 +319,16 @@ func _show_results() -> void:
 		lines.append("%dº  %s   %s" % [i + 1, who, time])
 	var label := Ui.label(column, "\n".join(lines), 30)
 	column.move_child(label, 1)
+	next_label = Ui.label(column, "", 24, Ui.SOFT)
+	next_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.move_child(next_label, 2)
+	next_in = NEXT_WAIT
+	_name_next()
 	results_panel.visible = true
-	(column.get_child(2) as Button).grab_focus()
+	(column.get_child(3) as Button).grab_focus()
+
+func _name_next() -> void:
+	next_label.text = "Siguiente: %s en %d s" % [Maps.LIST[next_map()]["name"], ceili(next_in)]
 
 func _update_visuals(delta: float) -> void:
 	var places := standings()
@@ -297,7 +352,7 @@ func _update_visuals(delta: float) -> void:
 		camera.position = goal if delta >= 1.0 else camera.position.lerp(goal, 1.0 - exp(-9.0 * delta))
 		camera.look_at(kart.position + kart.forward() * 3.0 + Vector3(0, 1.2, 0))
 		huds[p].text = "J%d · %s\n%dº de %d   Vuelta %d/%d\n%.2f s   %d km/h%s%s" % [p + 1, Roster.LIST[order[p]]["name"], places.find(p) + 1, RACERS, kart.lap(), Kart.LAPS, elapsed, int(absf(kart.speed) * 3.6), "   TURBO" if kart.boost > 0.0 else "", "\nPODER: %s" % Items.NAMES[kart.item] if kart.item != "" else ""]
-		engines[p].pitch_scale = 0.7 + absf(kart.speed) / 20.0
+		_update_engine(p, delta)
 	banner.visible = not pause_panel.visible and not results_panel.visible
 	if countdown > 0.4:
 		banner.text = str(clampi(int(ceil(countdown - 0.4)), 1, 3))

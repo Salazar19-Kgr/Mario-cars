@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera el audio y el icono originales de KRYTON (solo biblioteca estándar)."""
-import math, random, struct, wave, zlib
+import math, random, struct, wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "game"
@@ -49,29 +49,6 @@ def select():
     tone(buf, 0, 0.14, 880, 0.5, 0.005); tone(buf, 0.04, 0.1, 1318.5, 0.4, 0.005)
     save_wav("select.wav", buf)
 
-def icon(size=512):
-    raw = bytearray()
-    for py in range(size):
-        raw.append(0)
-        for px in range(size):
-            x, y = px / size, py / size
-            c = (18, 31, 51)
-            wave_y = y + 0.04 * math.sin(x * 9)
-            if 0.16 < x < 0.86 and 0.24 < wave_y < 0.76:
-                c = (232, 234, 234) if (int((x - 0.16) / 0.14) + int((wave_y - 0.24) / 0.13)) % 2 == 0 else (133, 36, 30)
-            raw.extend(c)
-    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
-    (ROOT / "textures" / "icon.png").write_bytes(png)
-
-def engine():
-    # Bucle de 0,5 s: todas las frecuencias completan ciclos enteros.
-    buf = []
-    for i in range(RATE // 2):
-        t = i / RATE
-        buf.append(sum(math.sin(2 * math.pi * f * t) / n for n, f in enumerate((70, 140, 210, 280, 350), 1)) * (0.8 + 0.2 * math.sin(2 * math.pi * 28 * t)))
-    save_wav("engine.wav", buf)
-
 if __name__ == "__main__":
-    intro(); select(); engine(); icon()
+    intro(); select()
     print("Recursos generados en", ROOT)

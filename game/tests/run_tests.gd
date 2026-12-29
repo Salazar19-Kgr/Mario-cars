@@ -176,6 +176,8 @@ func _test_race(settings: Node) -> void:
 	check(race.karts.all(func(k) -> bool: return k.finished()), "se completan las vueltas")
 	race._physics_process(1.0 / 60.0)
 	check(race.results_panel.visible, "aparecen los resultados")
+	check(race.next_in > 0.0 and race.next_map() != race.Maps.current, "se anuncia la siguiente pista")
+	race.next_in = 0.0
 	race.queue_free()
 	await process_frame
 	race_done = true

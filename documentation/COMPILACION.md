@@ -21,4 +21,4 @@ La clave de prueba cambia en cada compilación: desinstala la versión anterior 
 Godot 4.4.1 con plantillas, NSIS y (para Android) JDK 17 + Android SDK: `./build.sh windows|android`.
 
 ## Recursos
-`python3 tools/generate_assets.py` regenera el audio y el icono.
+`python3 tools/generate_assets.py` regenera los sonidos de intro y selección; `python3 tools/generate_engine.py` (requiere NumPy) el motor.

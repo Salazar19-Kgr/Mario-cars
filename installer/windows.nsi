@@ -22,7 +22,7 @@ Section "Juego"
   CreateShortcut "$SMPROGRAMS\KRYTON\CUMBRE KART.lnk" "$INSTDIR\KrytonKartRacing.exe"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "CUMBRE KART"
   WriteRegStr HKLM "${UNKEY}" "Publisher" "KRYTON PLATFORM"
-  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "0.9.2"
+  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "0.9.3"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
 SectionEnd
 
